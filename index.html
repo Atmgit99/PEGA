@@ -328,8 +328,30 @@ ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.t==='state')remoteState=d
 ws.onerror=()=>{document.getElementById('roomStatus').textContent='Ошибка соединения';};
 ws.onclose=()=>{document.getElementById('roomStatus').textContent='Соединение закрыто';};
 }
-  
-function updateMulti(){
+let ws=null,myRoom=null;  
+const SERVERS=['Москва-1','Москва-2','Питер-1','Новосибирск-1','Общий'];
+const WS_URL='wss://special-computing-machine-wvjw4g79w7r7cvjq6-8080.app.github.dev';
+
+function renderServers(){
+const box=document.getElementById('serverList');if(!box)return;box.innerHTML='';
+SERVERS.forEach(s=>{
+const b=document.createElement('button');b.className='mbtn';
+b.style.cssText='width:auto;padding:10px 16px;font-size:16px;margin:4px;';
+b.textContent=s;b.onclick=()=>joinServer(s);box.appendChild(b);
+});
+}
+
+function joinServer(name){
+document.getElementById('roomStatus').textContent='Подключаемся к '+name+'…';
+try{ws=new WebSocket(WS_URL);}catch(e){document.getElementById('roomStatus').textContent='Ошибка подключения';return;}
+ws.onopen=()=>{ws.send(JSON.stringify({t:'join',room:name}));myRoom=name;document.getElementById('roomStatus').textContent='В комнате '+name+'. Ждём игроков…';startGame();};
+ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.t==='state')remoteState=d;}catch(e){}};
+ws.onerror=()=>{document.getElementById('roomStatus').textContent='Ошибка соединения';};
+ws.onclose=()=>{document.getElementById('roomStatus').textContent='Соединение закрыто';};
+}
+
+  function updateMulti(){
+
 if(!ws||ws.readyState!==1||!myRoom)return;
 const now=performance.now();
 if(now-lastNetSend>80){lastNetSend=now;try{ws.send(JSON.stringify({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin,name:playerName}));}catch(e){}}
