@@ -199,10 +199,21 @@ let lastHiss=0;
 function hiss(){const now=performance.now();if(now-lastHiss<500)return;lastHiss=now;try{const ctx=ensureCtx(),n=ctx.sampleRate*0.3|0,buf=ctx.createBuffer(1,n,ctx.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);const src=ctx.createBufferSource();src.buffer=buf;const g=ctx.createGain();g.gain.value=0.10;src.connect(g);g.connect(ctx.destination);src.start();}catch(e){}}
 function initAudio(){ensureCtx();if(car.onFoot)return;startEngineSound();}
 function startEngineSound(){
-if(engineStarted)return;
-try{const ctx=ensureCtx();engineOsc=ctx.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=45;engineFilter=ctx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=600;engineGain=ctx.createGain();engineGain.gain.value=0;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(ctx.destination);engineOsc.start();engineStarted=true;}catch(e){}
+try{
+const ctx=ensureCtx();
+if(ctx.state==='suspended')ctx.resume();
+if(!engineStarted){
+engineOsc=ctx.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=45;
+engineFilter=ctx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=600;
+engineGain=ctx.createGain();engineGain.gain.value=0;
+engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(ctx.destination);
+engineOsc.start();engineStarted=true;
 }
-function stopEngineSound(){try{if(engineGain)engineGain.gain.setTargetAtTime(0,ensureCtx().currentTime,0.05);if(engineOsc)engineOsc.stop();}catch(e){}engineOsc=null;engineGain=null;engineFilter=null;engineStarted=false;}
+}catch(e){}
+}
+function stopEngineSound(){
+try{if(engineGain)engineGain.gain.setTargetAtTime(0,ensureCtx().currentTime,0.05);}catch(e){}
+}
 function gearOf(kmh){for(let i=6;i>=1;i--)if(kmh>=GEARS[i-1])return i;return 1;}
 function updateEngineSound(dt,throttle,braking){
 if(!engineStarted||!engineOsc||car.onFoot)return;
