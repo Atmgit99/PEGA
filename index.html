@@ -41,6 +41,14 @@ html,body{margin:0;padding:0;overflow:hidden;background:#000;font-family:Arial;h
 <div class="tbtn" id="bU">&#9650;</div><div class="tbtn" id="bD">&#9660;</div>
 <div class="tbtn" id="bE">E</div>
 </div>
+<div id="devPanel" style="position:fixed;top:60px;left:12px;z-index:60;background:rgba(0,0,0,.8);color:#0f0;padding:12px;border-radius:10px;font-family:monospace;font-size:14px;display:none;min-width:220px;">
+<div style="font-weight:bold;margin-bottom:8px;">DEV PANEL</div>
+<label style="display:block;margin:4px 0;"><input type="checkbox" id="devFly"> Fly (полёт)</label>
+<label style="display:block;margin:4px 0;"><input type="checkbox" id="devSpeed"> Unlimited Speed</label>
+<label style="display:block;margin:4px 0;"><input type="checkbox" id="devNoclip"> Noclip (сквозь дома)</label>
+<div style="margin:6px 0;"><button id="devXP" style="padding:4px 8px;margin-right:4px;">+1000 XP</button><button id="devLvl" style="padding:4px 8px;">Level 100</button></div>
+<button id="devReset" style="padding:4px 8px;background:#a00;color:#fff;border:none;border-radius:4px;">Reset XP/Level</button>
+</div>
 <div id="menu">
 <h1>БРАВЛ СТАРС</h1>
 <h2>Гонки по деревне с другом</h2>
@@ -71,6 +79,7 @@ let selectedSkin=0;
 let level=0, xp=0;
 const MAX_LEVEL=100;
 function xpForLevel(l){return 100+(l+1)*50;}
+let devMode=false, devFly=false, devSpeed=false, devNoclip=false, flyY=0;
 let playerName='';
 let scene,camera,renderer,clock,keys={},started=false,menuOpen=true,role=null;
 const car={x:5,z:20,h:0,v:0,rev:false,onFoot:false};
@@ -419,6 +428,18 @@ while(level<MAX_LEVEL && xp>=xpForLevel(level)){xp-=xpForLevel(level);level++;}
 saveProgress();
 }
 renderServers();
+addEventListener('keydown',e=>{
+if(e.ctrlKey&&e.shiftKey&&e.code==='KeyD'){
+devMode=!devMode;
+document.getElementById('devPanel').style.display=devMode?'block':'none';
+}
+});
+document.getElementById('devFly').onchange=e=>{devFly=e.target.checked;};
+document.getElementById('devSpeed').onchange=e=>{devSpeed=e.target.checked;};
+document.getElementById('devNoclip').onchange=e=>{devNoclip=e.target.checked;};
+document.getElementById('devXP').onclick=()=>{addXP(1000);};
+document.getElementById('devLvl').onclick=()=>{level=100;saveProgress();};
+document.getElementById('devReset').onclick=()=>{level=0;xp=0;saveProgress();};
 init();
 </script>
 </body>
