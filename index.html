@@ -179,11 +179,7 @@ const legR=new THREE.Mesh(legGeo,mat(0x223388));legR.position.set(0.14,0.32,0);g
 g.userData={armL,armR,legL,legR,head};
 return g;
 }
-const g=new THREE.Group();
-const b=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.34,1.1,8),mat(color));b.position.y=0.9;g.add(b);
-const h=new THREE.Mesh(new THREE.SphereGeometry(0.24,10,8),mat(0xe8b98f));h.position.y=1.68;g.add(h);
-return g;
-}
+
 function pickTarget(p){p.tx=p.pos.x+(Math.random()*2-1)*18;p.tz=p.pos.z+(Math.random()*2-1)*18;}
 function init(){
 scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,220,900);
