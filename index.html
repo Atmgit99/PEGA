@@ -45,6 +45,7 @@ html,body{margin:0;padding:0;overflow:hidden;background:#000;font-family:Arial;h
 <h1>БРАВЛ СТАРС</h1>
 <h2>Гонки по деревне с другом</h2>
 <div id="mainPanel">
+<div style="margin:0 0 10px;text-align:center;"><input id="nickIn" maxlength="14" placeholder="ТВОЙ НИК" style="width:min(60vw,240px);padding:10px;font-size:18px;text-align:center;border-radius:10px;border:none;outline:none;"></div>
 <div id="skinRow" style="display:flex;gap:10px;margin:10px 0 16px;flex-wrap:wrap;justify-content:center;"></div>
 <button class="mbtn green" id="btnSingle">ОДИНОЧНАЯ ИГРА</button>
 <button class="mbtn" id="btnMulti">ИГРА С ДРУГОМ</button>
@@ -69,6 +70,7 @@ const VMAX=500/3.6,GEARS=[0,55,105,165,235,330,501];
 {name:'Красный',body:0xb71c1c,stripe:0xffffff}
 ];
 let selectedSkin=0;
+let playerName='';
 let scene,camera,renderer,clock,keys={},started=false,menuOpen=true,role=null;
 const car={x:5,z:20,h:0,v:0,rev:false,onFoot:false};
 let playerChar,remoteCar,remoteState=null,peer,conn,myId,netConnected=false,lastNetSend=0;
@@ -341,9 +343,9 @@ conn.on('close',()=>{netConnected=false;document.getElementById('roomStatus').te
 function updateMulti(){
 if(!netConnected||!conn)return;
 const now=performance.now();
-if(now-lastNetSend>80){lastNetSend=now;try{conn.send({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin});}catch(e){}}
+if(now-lastNetSend>80){lastNetSend=now;try{conn.send({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin,name:playerName});}catch(e){}}
 if(remoteState){
-if(!remoteCar){const sk=CAR_SKINS[(remoteState.skin!==undefined?remoteState.skin:0)]||CAR_SKINS[0];remoteCar=buildLambo(sk.body,sk.stripe);scene.add(remoteCar);}
+if(!remoteCar){const sk=CAR_SKINS[(remoteState.skin!==undefined?remoteState.skin:0)]||CAR_SKINS[0];remoteCar=buildLambo(sk.body,sk.stripe);remoteCar.userData.nameSprite=makeNameSprite('');remoteCar.add(remoteCar.userData.nameSprite);scene.add(remoteCar);}
 remoteCar.visible=true;remoteCar.position.set(remoteState.x,0,remoteState.z);remoteCar.rotation.y=remoteState.h;
 }else if(remoteCar)remoteCar.visible=false;
 }
@@ -377,6 +379,17 @@ updateHUD();
 }
 updateCamera(dt);renderer.render(scene,camera);
 }
+function makeNameSprite(text){
+const c=document.createElement('canvas');c.width=256;c.height=64;
+const x=c.getContext('2d');
+x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';
+x.fillStyle='rgba(0,0,0,0.55)';x.fillRect(0,0,256,64);
+x.fillStyle='#ffd54f';x.fillText(text||'Игрок',128,32);
+const t=new THREE.CanvasTexture(c);
+const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));
+sp.scale.set(3.2,0.8,1);sp.position.y=2.4;
+return sp;
+}
 document.getElementById('btnSingle').onclick=()=>{ensureCtx();startGame();};
 document.getElementById('btnMulti').onclick=()=>{document.getElementById('mainPanel').style.display='none';document.getElementById('multiPanel').style.display='flex';};
 document.getElementById('btnBack').onclick=()=>{document.getElementById('multiPanel').style.display='none';document.getElementById('mainPanel').style.display='block';};
@@ -392,6 +405,10 @@ d.onclick=()=>{selectedSkin=i;renderSkins();if(car.mesh&&scene){scene.remove(car
 row.appendChild(d);
 });
 }
+const nickInput=document.getElementById('nickIn');
+playerName=localStorage.getItem('bravl_nick')||'';
+nickInput.value=playerName;
+nickInput.addEventListener('input',()=>{playerName=nickInput.value.trim().slice(0,14);localStorage.setItem('bravl_nick',playerName);});
 renderSkins();
 init();
 </script>
