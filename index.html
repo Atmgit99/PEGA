@@ -51,10 +51,10 @@ html,body{margin:0;padding:0;overflow:hidden;background:#000;font-family:Arial;h
 <button class="mbtn" id="btnMulti">ИГРА С ДРУГОМ</button>
 </div>
 <div id="multiPanel">
-<button class="mbtn" id="btnCreate">СОЗДАТЬ КОМНАТУ</button>
-<input id="codeIn" maxlength="40" placeholder="ID ДРУГА">
-<button class="mbtn" id="btnJoin">ПОДКЛЮЧИТЬСЯ</button>
-<button class="mbtn" id="btnBack" style="background:#5c6bc0;box-shadow:0 4px 0 #303f9f">НАЗАД</button>
+<div style="color:#ffd54f;font-size:18px;margin-bottom:10px;">Выбери сервер:</div>
+<div id="serverList" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:90vw;"></div>
+<div id="roomStatus" style="color:#bbb;font-size:14px;margin:12px;text-align:center;"></div>
+<button class="mbtn" id="btnBack" style="background:#5c6bc0;box-shadow:0 4px 0 #303f9f;">НАЗАД</button>
 </div>
 <div id="roomInfo"></div>
 <div id="roomStatus"></div>
@@ -308,42 +308,32 @@ p.mesh.position.set(p.pos.x,Math.abs(Math.sin(p.t*7))*0.05,p.pos.z);
 function updateTraffic(dt){
 const spd=60/3.6;
 for(const t of traffic){t.z+=t.dir*spd*dt;if(t.dir===1&&t.z>WORLD_Z+60)t.z=-WORLD_Z-60;if(t.dir===-1&&t.z<-WORLD_Z-60)t.z=WORLD_Z+60;t.mesh.position.set(t.lane,0,t.z);t.mesh.rotation.y=t.dir===1?0:Math.PI;}
-}
-function initPeer(cb){
-if(peer){cb(peer);return;}
-try{peer=new Peer({host:'xfenix.ru',port:443,path:'/',secure:true,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'turn:xfenix.ru:3478',username:'peerjs',credential:'peerjsp'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}});}catch(e){document.getElementById('roomStatus').textContent='Ошибка сети. Проверь интернет.';return;}
-peer.on('error',err=>{document.getElementById('roomStatus').textContent='Ошибка сети: '+err.type;});
-}
-function createRoom(){
-role='host';
-document.getElementById('roomStatus').textContent='Создаём комнату…';
-initPeer(()=>{
-document.getElementById('roomInfo').textContent='ВАШ ID: '+myId;
-document.getElementById('roomStatus').textContent='Скинь этот ID другу. Ждём подключения…';
-peer.on('connection',c=>{
-conn=c;
-conn.on('open',()=>{netConnected=true;document.getElementById('roomStatus').textContent='Друг подключился! Играем.';startGame();});
-conn.on('data',data=>{if(data&&data.t==='state')remoteState=data;});
-conn.on('close',()=>{netConnected=false;document.getElementById('roomStatus').textContent='Друг отключился.';});
-});
+let ws=null,myRoom=null;
+const SERVERS=['Москва-1','Москва-2','Питер-1','Новосибирск-1','Общий'];
+const WS_URL='wss://special-computing-machine-wvjw4g79w7r7cvjq6-8080.app.github.dev';
+
+function renderServers(){
+const box=document.getElementById('serverList');if(!box)return;box.innerHTML='';
+SERVERS.forEach(s=>{
+const b=document.createElement('button');b.className='mbtn';
+b.style.cssText='width:auto;padding:10px 16px;font-size:16px;margin:4px;';
+b.textContent=s;b.onclick=()=>joinServer(s);box.appendChild(b);
 });
 }
-function joinRoom(){
-const code=document.getElementById('codeIn').value.trim();
-if(!code){document.getElementById('roomStatus').textContent='Введи ID друга.';return;}
-role='guest';
-document.getElementById('roomStatus').textContent='Подключаемся…';
-initPeer(()=>{
-conn=peer.connect(code,{reliable:true});
-conn.on('open',()=>{netConnected=true;document.getElementById('roomInfo').textContent='Подключено к '+code;document.getElementById('roomStatus').textContent='Соединение установлено! Играем.';startGame();});
-conn.on('data',data=>{if(data&&data.t==='state')remoteState=data;});
-conn.on('close',()=>{netConnected=false;document.getElementById('roomStatus').textContent='Соединение потеряно.';});
-});
+
+function joinServer(name){
+document.getElementById('roomStatus').textContent='Подключаемся к '+name+'…';
+try{ws=new WebSocket(WS_URL);}catch(e){document.getElementById('roomStatus').textContent='Ошибка подключения';return;}
+ws.onopen=()=>{ws.send(JSON.stringify({t:'join',room:name}));myRoom=name;document.getElementById('roomStatus').textContent='В комнате '+name+'. Ждём игроков…';startGame();};
+ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.t==='state')remoteState=d;}catch(e){}};
+ws.onerror=()=>{document.getElementById('roomStatus').textContent='Ошибка соединения';};
+ws.onclose=()=>{document.getElementById('roomStatus').textContent='Соединение закрыто';};
 }
+
 function updateMulti(){
-if(!netConnected||!conn)return;
+if(!ws||ws.readyState!==1||!myRoom)return;
 const now=performance.now();
-if(now-lastNetSend>80){lastNetSend=now;try{conn.send({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin,name:playerName});}catch(e){}}
+if(now-lastNetSend>80){lastNetSend=now;try{ws.send(JSON.stringify({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin,name:playerName}));}catch(e){}}
 if(remoteState){
 if(!remoteCar){const sk=CAR_SKINS[(remoteState.skin!==undefined?remoteState.skin:0)]||CAR_SKINS[0];remoteCar=buildLambo(sk.body,sk.stripe);remoteCar.userData.nameSprite=makeNameSprite('');remoteCar.add(remoteCar.userData.nameSprite);scene.add(remoteCar);}
 remoteCar.visible=true;remoteCar.position.set(remoteState.x,0,remoteState.z);remoteCar.rotation.y=remoteState.h;
@@ -394,8 +384,6 @@ return sp;
 document.getElementById('btnSingle').onclick=()=>{ensureCtx();startGame();};
 document.getElementById('btnMulti').onclick=()=>{document.getElementById('mainPanel').style.display='none';document.getElementById('multiPanel').style.display='flex';};
 document.getElementById('btnBack').onclick=()=>{document.getElementById('multiPanel').style.display='none';document.getElementById('mainPanel').style.display='block';};
-document.getElementById('btnCreate').onclick=()=>{createRoom();};
-document.getElementById('btnJoin').onclick=()=>{joinRoom();};
   function renderSkins(){
 const row=document.getElementById('skinRow');row.innerHTML='';
 CAR_SKINS.forEach((s,i)=>{
@@ -411,6 +399,7 @@ playerName=localStorage.getItem('bravl_nick')||'';
 nickInput.value=playerName;
 nickInput.addEventListener('input',()=>{playerName=nickInput.value.trim().slice(0,14);localStorage.setItem('bravl_nick',playerName);});
 renderSkins();
+renderServers();
 init();
 </script>
 </body>
