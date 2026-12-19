@@ -66,7 +66,26 @@ let playerChar,remoteCar,remoteState=null,peer,conn,myId,netConnected=false,last
 let audioCtx,engineOsc,engineGain,engineFilter,engineStarted=false;
 const ROAD_HALF=14,SIDE_HALF=8,WORLD_Z=1200,CROSS_Z=[-900,-600,-300,0,300,600,900];
 const peds=[],traffic=[];
+const houses=[];let brickTex=null;  
 function mat(c){return new THREE.MeshLambertMaterial({color:c});}
+function makeBrickTexture(){
+const c=document.createElement('canvas');c.width=256;c.height=256;
+const x=c.getContext('2d');
+x.fillStyle='#c9b8a8';x.fillRect(0,0,256,256);
+const bw=64,bh=32;
+for(let row=0;row<8;row++){
+const off=(row%2)?bw/2:0;
+for(let col=-1;col<5;col++){
+const bx=col*bw+off+2,by=row*bh+2;
+const shade=200+Math.floor(Math.random()*40);
+x.fillStyle='rgb('+(shade-40)+','+(shade-80)+','+(shade-100)+')';
+x.fillRect(bx,by,bw-4,bh-4);
+}}
+const t=new THREE.CanvasTexture(c);
+t.wrapS=t.wrapT=THREE.RepeatWrapping;
+t.repeat.set(2,1.5);
+return t;
+}  
 function buildWorld(){
 const g=new THREE.Mesh(new THREE.PlaneGeometry(3200,3200),mat(0x4a7c3a));g.rotation.x=-Math.PI/2;scene.add(g);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF*2,WORLD_Z*2),mat(0x3a3a3e));road.rotation.x=-Math.PI/2;road.position.y=0.01;scene.add(road);
@@ -82,7 +101,12 @@ for(let side=-1;side<=1;side+=2){
 for(let z=-1150;z<=1150;z+=40){
 if(CROSS_Z.some(cz=>Math.abs(z-cz)<14))continue;
 const x=side*(34+Math.random()*26),w=10+Math.random()*8,d=8+Math.random()*6,h=5+Math.random()*4;
-const h1=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(hc[(Math.random()*hc.length)|0]));h1.position.set(x,h/2,z+(Math.random()*10-5));scene.add(h1);
+if(!brickTex)brickTex=makeBrickTexture();
+const hz=z+(Math.random()*10-5);
+const hmat=new THREE.MeshLambertMaterial({map:brickTex});
+const h1=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),hmat);
+h1.position.set(x,h/2,hz);scene.add(h1);
+houses.push({x:x,z:hz,w:w,d:d});
 const r=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*0.72,3.2,4),mat(0x8b3a2f));r.rotation.y=Math.PI/4;r.position.set(h1.position.x,h+1.6,h1.position.z);scene.add(r);
 const win=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.4,0.1),mat(0xfff3c4));win.position.set(h1.position.x,h*0.55,h1.position.z+(z>0?-d/2-0.06:d/2+0.06));scene.add(win);
 }}
@@ -201,7 +225,14 @@ else{if(car.rev)car.v=Math.min(0,car.v+6*dt);else car.v=Math.max(0,car.v-(car.v>
 const grip=2.2-1.8*(Math.abs(car.v)/VMAX);
 if(Math.abs(car.v)>0.5)car.h+=steer*grip*dt*Math.sign(car.v);
 const fx=Math.sin(car.h),fz=Math.cos(car.h);
-car.x+=fx*car.v*dt;car.z+=fz*car.v*dt;
+const nx=car.x+fx*car.v*dt,nz=car.z+fz*car.v*dt;
+let blocked=false;
+for(const h of houses){
+  const dx=Math.max(Math.abs(nx-h.x)-h.w/2,0),dz=Math.max(Math.abs(nz-h.z)-h.d/2,0);
+  if(dx*dx+dz*dz<3.24){blocked=true;break;}
+}
+if(blocked){car.v*=-0.25;if(Math.abs(car.v)<1)car.v=0;beep(120,0.12);}
+else{car.x=nx;car.z=nz;}
 car.x=Math.max(-1600,Math.min(1600,car.x));car.z=Math.max(-WORLD_Z,Math.min(WORLD_Z,car.z));
 for(const t of traffic){const d=Math.hypot(car.x-t.lane,car.z-t.z);if(d<3.2&&Math.abs(car.v)>3){car.v*=-0.3;beep(140,0.15);break;}}
 if(car.mesh){car.mesh.position.set(car.x,0,car.z);car.mesh.rotation.y=car.h;const spin=car.v*dt/0.42;for(const w of car.mesh.userData.wheels)w.rotation.x-=spin;}
