@@ -347,6 +347,7 @@ if(now-lastNetSend>80){lastNetSend=now;try{conn.send({t:'state',x:car.x,z:car.z,
 if(remoteState){
 if(!remoteCar){const sk=CAR_SKINS[(remoteState.skin!==undefined?remoteState.skin:0)]||CAR_SKINS[0];remoteCar=buildLambo(sk.body,sk.stripe);remoteCar.userData.nameSprite=makeNameSprite('');remoteCar.add(remoteCar.userData.nameSprite);scene.add(remoteCar);}
 remoteCar.visible=true;remoteCar.position.set(remoteState.x,0,remoteState.z);remoteCar.rotation.y=remoteState.h;
+if(remoteCar.userData.nameSprite){const want=(remoteState.name||'Друг').trim()||'Друг';if(remoteCar.userData.nameSprite.userData.txt!==want){remoteCar.userData.nameSprite.userData.txt=want;const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(0,0,0,0.55)';x.fillRect(0,0,256,64);x.fillStyle='#ffd54f';x.fillText(want,128,32);const t=new THREE.CanvasTexture(c);remoteCar.userData.nameSprite.material.map.dispose();remoteCar.userData.nameSprite.material.map=t;remoteCar.userData.nameSprite.material.needsUpdate=true;}}
 }else if(remoteCar)remoteCar.visible=false;
 }
 function updateHUD(){
