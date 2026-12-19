@@ -187,7 +187,7 @@ initAudio();
 function toggleCar(){
 if(car.onFoot){
 const d=Math.hypot(car.x-playerChar.position.x,car.z-playerChar.position.z);
-if(d<4){car.onFoot=false;playerChar.visible=false;beep(880,0.08);beep(1180,0.08);}
+if(d<4){car.onFoot=false;playerChar.visible=false;beep(880,0.08);beep(1180,0.08);startEngineSound();}
 }else{
 car.onFoot=true;car.v=0;playerChar.position.set(car.x+2.4,0,car.z);playerChar.visible=true;beep(660,0.08);beep(440,0.08);
 }
