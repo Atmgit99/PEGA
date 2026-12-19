@@ -34,7 +34,7 @@ html,body{margin:0;padding:0;overflow:hidden;background:#000;font-family:Arial;h
 </head>
 <body>
 <div id="game"></div>
-<div id="hud"><div class="big" id="speedLbl">Скорость: 0 км/ч</div><div class="small" id="gearLbl">Передача: N</div></div>
+<div id="hud"><div class="big" id="speedLbl">Скорость: 0 км/ч</div><div class="small" id="gearLbl">Передача: N</div><div class="small" id="lvlLbl">Уровень: 0</div><div style="width:180px;height:10px;background:rgba(0,0,0,.5);border-radius:5px;margin-top:4px;"><div id="xpBar" style="height:100%;width:0%;background:#ffd54f;border-radius:5px;"></div></div></div>
 <div id="maxLabel">МАКСИМУМ!</div>
 <div id="touch">
 <div class="tbtn" id="bL">&#9664;</div><div class="tbtn" id="bR">&#9654;</div>
@@ -68,6 +68,11 @@ const VMAX=500/3.6,GEARS=[0,55,105,165,235,330,501];
 {name:'Красный',body:0xb71c1c,stripe:0xffffff}
 ];
 let selectedSkin=0;
+let level=0, xp=0;
+const MAX_LEVEL=100;
+function xpForLevel(l){return 100+(l+1)*50;}let level=0, xp=0;
+const MAX_LEVEL=100;
+function xpForLevel(l){return 100+(l+1)*50;}
 let playerName='';
 let scene,camera,renderer,clock,keys={},started=false,menuOpen=true,role=null;
 const car={x:5,z:20,h:0,v:0,rev:false,onFoot:false};
@@ -278,10 +283,11 @@ for(const h of houses){
 if(blocked){car.v*=-0.25;if(Math.abs(car.v)<1)car.v=0;beep(120,0.12);}
 else{car.x=nx;car.z=nz;}
 car.x=Math.max(-1600,Math.min(1600,car.x));car.z=Math.max(-WORLD_Z,Math.min(WORLD_Z,car.z));
-for(const t of traffic){const d=Math.hypot(car.x-t.lane,car.z-t.z);if(d<3.2&&Math.abs(car.v)>3){car.v*=-0.3;beep(140,0.15);break;}}
+for(const t of traffic){const d=Math.hypot(car.x-t.lane,car.z-t.z);if(d<3.2&&Math.abs(car.v)>3){car.v*=-0.3;addXP(2);beep(140,0.15);break;}}
 if(car.mesh){car.mesh.position.set(car.x,0,car.z);car.mesh.rotation.y=car.h;const spin=car.v*dt/0.42;for(const w of car.mesh.userData.wheels)w.rotation.x-=spin;}
 if(!throttle&&lastThrottle&&Math.abs(car.v)>10)hiss();
 lastThrottle=throttle;
+if(Math.abs(car.v)>100/3.6) addXP(0.5*dt*60);
 }
 function updateOnFoot(dt){
 if(!car.onFoot)return;
@@ -292,6 +298,8 @@ function updatePeds(dt){
 const px=car.x,pz=car.z,moving=Math.abs(car.v)>2;
 for(const p of peds){
 p.t+=dt;
+if(p.st!=='knock'){const d0=Math.hypot(p.pos.x-px,p.pos.z-pz);if(d0<2.2&&Math.abs(car.v)>5&&!car.onFoot){p.st='knock';addXP(5);p.vx=Math.sin(car.h)*car.v*0.25;p.vz=Math.cos(car.h)*car.v*0.25;beep(220,0.1);continue;}}
+if(p.st==='knock'){p.pos.x+=p.vx*dt;p.pos.z+=p.vz*dt;p.vx*=0.95;p.vz*=0.95;p.mesh.position.set(p.pos.x,Math.abs(Math.sin(p.t*20))*0.3,p.pos.z);if(Math.hypot(p.vx,p.vz)<0.5){p.st='walk';pickTarget(p);}continue;}
 if(p.st!=='look'&&moving){const d=Math.hypot(p.pos.x-px,p.pos.z-pz);if(d<45){p.st='look';p.wait=1.0;}}
 if(p.st==='look'){
 p.mesh.rotation.y=Math.atan2(px-p.pos.x,pz-p.pos.z);
@@ -350,6 +358,9 @@ else if(kmh<1)g.textContent='Передача: N';
 else g.textContent='Передача: '+(car.rev?'R':gearOf(kmh));
 document.getElementById('maxLabel').style.display=(kmh>=499)?'block':'none';
 }
+document.getElementById('lvlLbl').textContent='Уровень: '+level;
+const need=xpForLevel(level);
+document.getElementById('xpBar').style.width=Math.min(100,(xp/need)*100)+'%';
 function updateCamera(dt){
 const v=Math.abs(car.v),focus=car.onFoot?playerChar.position:car.mesh.position,fx=Math.sin(car.h),fz=Math.cos(car.h);
 const dist=(car.onFoot?6:9)+v*0.10,h=(car.onFoot?3.2:4)+v*0.02;
@@ -400,6 +411,15 @@ playerName=localStorage.getItem('bravl_nick')||'';
 nickInput.value=playerName;
 nickInput.addEventListener('input',()=>{playerName=nickInput.value.trim().slice(0,14);localStorage.setItem('bravl_nick',playerName);});
 renderSkins();
+level=parseInt(localStorage.getItem('bravl_level')||'0',10);
+xp=parseInt(localStorage.getItem('bravl_xp')||'0',10);
+function saveProgress(){localStorage.setItem('bravl_level',level);localStorage.setItem('bravl_xp',xp);}
+function addXP(n){
+if(level>=MAX_LEVEL)return;
+xp+=n;
+while(level<MAX_LEVEL && xp>=xpForLevel(level)){xp-=xpForLevel(level);level++;}
+saveProgress();
+}
 renderServers();
 init();
 </script>
