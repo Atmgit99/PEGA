@@ -355,10 +355,10 @@ if(car.onFoot)g.textContent='Передача: —';
 else if(kmh<1)g.textContent='Передача: N';
 else g.textContent='Передача: '+(car.rev?'R':gearOf(kmh));
 document.getElementById('maxLabel').style.display=(kmh>=499)?'block':'none';
-}
 document.getElementById('lvlLbl').textContent='Уровень: '+level;
 const need=xpForLevel(level);
 document.getElementById('xpBar').style.width=Math.min(100,(xp/need)*100)+'%';
+ }
 function updateCamera(dt){
 const v=Math.abs(car.v),focus=car.onFoot?playerChar.position:car.mesh.position,fx=Math.sin(car.h),fz=Math.cos(car.h);
 const dist=(car.onFoot?6:9)+v*0.10,h=(car.onFoot?3.2:4)+v*0.02;
