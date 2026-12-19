@@ -327,7 +327,7 @@ ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.t==='state')remoteState=d
 ws.onerror=()=>{document.getElementById('roomStatus').textContent='Ошибка соединения';};
 ws.onclose=()=>{document.getElementById('roomStatus').textContent='Соединение закрыто';};
 }
-
+  
 function updateMulti(){
 if(!ws||ws.readyState!==1||!myRoom)return;
 const now=performance.now();
