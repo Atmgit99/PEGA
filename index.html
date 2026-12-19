@@ -234,8 +234,7 @@ for(const t of traffic){t.z+=t.dir*spd*dt;if(t.dir===1&&t.z>WORLD_Z+60)t.z=-WORL
 }
 function initPeer(cb){
 if(peer){cb(peer);return;}
-try{peer=new Peer();}catch(e){document.getElementById('roomStatus').textContent='Ошибка сети. Проверь интернет.';return;}
-peer.on('open',id=>{myId=id;cb(peer);});
+try{peer=new Peer({host:'xfenix.ru',port:443,path:'/',secure:true,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'turn:xfenix.ru:3478',username:'peerjs',credential:'peerjsp'}]}});}catch(e){document.getElementById('roomStatus').textContent='Ошибка сети. Проверь интернет.';return;}peer.on('open',id=>{myId=id;cb(peer);});
 peer.on('error',err=>{document.getElementById('roomStatus').textContent='Ошибка сети: '+err.type;});
 }
 function createRoom(){
