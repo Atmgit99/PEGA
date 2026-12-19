@@ -306,6 +306,7 @@ p.mesh.position.set(p.pos.x,Math.abs(Math.sin(p.t*7))*0.05,p.pos.z);
 function updateTraffic(dt){
 const spd=60/3.6;
 for(const t of traffic){t.z+=t.dir*spd*dt;if(t.dir===1&&t.z>WORLD_Z+60)t.z=-WORLD_Z-60;if(t.dir===-1&&t.z<-WORLD_Z-60)t.z=WORLD_Z+60;t.mesh.position.set(t.lane,0,t.z);t.mesh.rotation.y=t.dir===1?0:Math.PI;}
+}
 let ws=null,myRoom=null;
 const SERVERS=['Москва-1','Москва-2','Питер-1','Новосибирск-1','Общий'];
 const WS_URL='wss://special-computing-machine-wvjw4g79w7r7cvjq6-8080.app.github.dev';
