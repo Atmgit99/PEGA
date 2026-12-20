@@ -379,49 +379,27 @@ function beep(f,d){try{const ctx=ensureCtx(),o=ctx.createOscillator(),g=ctx.crea
 let lastHiss=0;
 function hiss(){const now=performance.now();if(now-lastHiss<500)return;lastHiss=now;try{const ctx=ensureCtx(),n=ctx.sampleRate*0.3|0,buf=ctx.createBuffer(1,n,ctx.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);const src=ctx.createBufferSource();src.buffer=buf;const g=ctx.createGain();g.gain.value=0.10;src.connect(g);g.connect(ctx.destination);src.start();}catch(e){}}
 function initAudio(){ensureCtx();if(car.onFoot)return;startEngineSound();}
-let eng1=null,eng2=null,engNoise=null,engGain=null,engFilter=null,engNoiseGain=null;
+let engineAudio=null;
 function startEngineSound(){
 try{
-const ctx=ensureCtx();
-if(ctx.state==='suspended')ctx.resume();
-if(engineStarted)return;
-engGain=ctx.createGain();engGain.gain.value=0;
-engFilter=ctx.createBiquadFilter();engFilter.type='lowpass';engFilter.frequency.value=800;
-eng1=ctx.createOscillator();eng1.type='sawtooth';eng1.frequency.value=50;
-eng2=ctx.createOscillator();eng2.type='square';eng2.frequency.value=100;
-const g2=ctx.createGain();g2.gain.value=0.4;eng2.connect(g2);g2.connect(engFilter);
-eng1.connect(engFilter);
-engFilter.connect(engGain);engGain.connect(ctx.destination);
-eng1.start();eng2.start();
-const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
-const ch=buf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
-engNoise=ctx.createBufferSource();engNoise.buffer=buf;engNoise.loop=true;
-engNoiseGain=ctx.createGain();engNoiseGain.gain.value=0;
-const nf=ctx.createBiquadFilter();nf.type='bandpass';nf.frequency.value=1200;nf.Q.value=0.8;
-engNoise.connect(nf);nf.connect(engNoiseGain);engNoiseGain.connect(ctx.destination);
-engNoise.start();
-engineStarted=true;
+if(!engineAudio){engineAudio=new Audio('engine.m4a');engineAudio.loop=true;engineAudio.volume=0;}
+if(car.onFoot)return;
+engineAudio.play().catch(()=>{});
 }catch(e){}
 }
 function stopEngineSound(){
-try{if(engGain)engGain.gain.setTargetAtTime(0,ensureCtx().currentTime,0.05);if(engNoiseGain)engNoiseGain.gain.setTargetAtTime(0,ensureCtx().currentTime,0.05);}catch(e){}
+try{if(engineAudio)engineAudio.volume=0;}catch(e){}
 }
 function gearOf(kmh){for(let i=6;i>=1;i--)if(kmh>=GEARS[i-1])return i;return 1;}
 function updateEngineSound(dt,throttle,braking){
-if(!engineStarted||!eng1||car.onFoot)return;
-const ctx=ensureCtx();
+if(!engineAudio||car.onFoot)return;
 const kmh=Math.abs(car.v*3.6);
 let gi=gearOf(kmh);const lo=GEARS[gi-1],hi=GEARS[gi];
 let r=Math.min(1,Math.max(0,(kmh-lo)/(hi-lo)));if(kmh<1)r=0;
 const idle=kmh<1&&!throttle;
-const base=idle?45:45+r*220+(throttle?30:0);
 const vol=idle?0.05:(braking?0.04:0.10+r*0.30+(throttle?0.10:0));
-eng1.frequency.setTargetAtTime(base,ctx.currentTime,0.04);
-eng2.frequency.setTargetAtTime(base*2,ctx.currentTime,0.04);
-engGain.gain.setTargetAtTime(Math.min(0.45,vol),ctx.currentTime,0.08);
-engFilter.frequency.setTargetAtTime(400+r*2500,ctx.currentTime,0.05);
-const nvol=(throttle?0.05:0.02)+r*0.12;
-engNoiseGain.gain.setTargetAtTime(Math.min(0.2,nvol),ctx.currentTime,0.08);
+engineAudio.volume=Math.min(0.45,vol);
+engineAudio.playbackRate=0.7+r*1.5+(throttle?0.1:0);
 }
 let lastThrottle=false;
 function updateCar(dt){
