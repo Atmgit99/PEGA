@@ -323,6 +323,7 @@ const spd=60/3.6;
 for(const t of traffic){t.z+=t.dir*spd*dt;if(t.dir===1&&t.z>WORLD_Z+60)t.z=-WORLD_Z-60;if(t.dir===-1&&t.z<-WORLD_Z-60)t.z=WORLD_Z+60;t.mesh.position.set(t.lane,0,t.z);t.mesh.rotation.y=t.dir===1?0:Math.PI;}
 }
 let ws=null,myRoom=null;
+const remotes=new Map();
 const SERVERS=['Москва-1','Москва-2','Питер-1','Новосибирск-1','Общий'];
 const WS_URL='wss://miniature-train-wvjw4g79w9vxh5444-8080.app.github.dev';
 
@@ -339,22 +340,22 @@ function joinServer(name){
 document.getElementById('roomStatus').textContent='Подключаемся к '+name+'…';
 try{ws=new WebSocket(WS_URL);}catch(e){document.getElementById('roomStatus').textContent='Ошибка подключения';return;}
 ws.onopen=()=>{ws.send(JSON.stringify({t:'join',room:name}));myRoom=name;document.getElementById('roomStatus').textContent='В комнате '+name+'. Ждём игроков…';startGame();};
-ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.t==='state')remoteState=d;}catch(e){}};
+ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.t==='state'&&d.id){remotes.set(d.id,{state:d,car:(remotes.get(d.id)||{}).car,lastSeen:performance.now()});}}catch(e){}};
 ws.onerror=()=>{document.getElementById('roomStatus').textContent='Ошибка соединения';};
 ws.onclose=()=>{document.getElementById('roomStatus').textContent='Соединение закрыто';};
 }
 
 
-  function updateMulti(){
-
+function updateMulti(){
 if(!ws||ws.readyState!==1||!myRoom)return;
 const now=performance.now();
-if(now-lastNetSend>80){lastNetSend=now;try{ws.send(JSON.stringify({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin,name:playerName}));}catch(e){}}
-if(remoteState){
-if(!remoteCar){const sk=CAR_SKINS[(remoteState.skin!==undefined?remoteState.skin:0)]||CAR_SKINS[0];remoteCar=buildLambo(sk.body,sk.stripe);remoteCar.userData.nameSprite=makeNameSprite('');remoteCar.add(remoteCar.userData.nameSprite);scene.add(remoteCar);}
-remoteCar.visible=true;remoteCar.position.set(remoteState.x,0,remoteState.z);remoteCar.rotation.y=remoteState.h;
-if(remoteCar.userData.nameSprite){const want=(remoteState.name||'Друг').trim()||'Друг';if(remoteCar.userData.nameSprite.userData.txt!==want){remoteCar.userData.nameSprite.userData.txt=want;const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(0,0,0,0.55)';x.fillRect(0,0,256,64);x.fillStyle='#ffd54f';x.fillText(want,128,32);const t=new THREE.CanvasTexture(c);remoteCar.userData.nameSprite.material.map.dispose();remoteCar.userData.nameSprite.material.map=t;remoteCar.userData.nameSprite.material.needsUpdate=true;}}
-}else if(remoteCar)remoteCar.visible=false;
+if(now-lastNetSend>80){lastNetSend=now;try{ws.send(JSON.stringify({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin,name:playerName,level:level}));}catch(e){}}
+for(const [id,r] of remotes){
+if(!r.car){const sk=CAR_SKINS[(r.state.skin!==undefined?r.state.skin:0)]||CAR_SKINS[0];r.car=buildLambo(sk.body,sk.stripe);r.car.userData.nameSprite=makeNameSprite('');r.car.add(r.car.userData.nameSprite);scene.add(r.car);}
+r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
+if(r.car.userData.nameSprite){const want=(r.state.name||'Друг')+' Lv.'+(r.state.level||0);if(r.car.userData.nameSprite.userData.txt!==want){r.car.userData.nameSprite.userData.txt=want;const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(0,0,0,0.55)';x.fillRect(0,0,256,64);x.fillStyle='#ffd54f';x.fillText(want,128,32);const t=new THREE.CanvasTexture(c);r.car.userData.nameSprite.material.map.dispose();r.car.userData.nameSprite.material.map=t;r.car.userData.nameSprite.material.needsUpdate=true;}}
+if(now-(r.lastSeen||0)>5000){if(r.car)scene.remove(r.car);remotes.delete(id);}
+}
 }
 function updateHUD(){
 const kmh=Math.round(Math.abs(car.v*3.6));
