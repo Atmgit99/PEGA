@@ -232,12 +232,13 @@ const head=new THREE.Mesh(new THREE.BoxGeometry(4.5,4.5,6),bodyMat);head.positio
 const snout=new THREE.Mesh(new THREE.BoxGeometry(3,2.2,3),bodyMat);snout.position.set(0,8,14.5);g.add(snout);
 const tail1=new THREE.Mesh(new THREE.BoxGeometry(4,4,7),bodyMat);tail1.position.set(0,4,-12);g.add(tail1);
 const tail2=new THREE.Mesh(new THREE.BoxGeometry(2.5,2.5,8),bodyMat);tail2.position.set(0,3,-19);g.add(tail2);
+const legs=[],arms=[];
 for(const sx of[-3.5,3.5]){
-const leg=new THREE.Mesh(new THREE.BoxGeometry(2.5,6,3),bodyMat);leg.position.set(sx,3,4);g.add(leg);
-const foot=new THREE.Mesh(new THREE.BoxGeometry(3,1.5,4),bodyMat);foot.position.set(sx,0.75,4.5);g.add(foot);
+const leg=new THREE.Mesh(new THREE.BoxGeometry(2.5,6,3),bodyMat);leg.position.set(sx,3,4);g.add(leg);legs.push(leg);
+const foot=new THREE.Mesh(new THREE.BoxGeometry(3,1.5,4),bodyMat);foot.position.set(0,-2.25,0.5);leg.add(foot);
 }
 for(const sx of[-4.2,4.2]){
-const arm=new THREE.Mesh(new THREE.BoxGeometry(1.5,4,1.5),bodyMat);arm.position.set(sx,7,8);arm.rotation.x=-0.4;g.add(arm);
+const arm=new THREE.Mesh(new THREE.BoxGeometry(1.5,4,1.5),bodyMat);arm.position.set(sx,7,8);arm.rotation.x=-0.4;g.add(arm);arms.push(arm);
 }
 const spikes=[];
 const spikeMat=new THREE.MeshStandardMaterial({color:0x555555,metalness:0.3,roughness:0.7,emissive:0x000000});
@@ -248,6 +249,8 @@ sp.position.set(0,9.5+Math.sin(i)*1.2,-8+i*2.2);
 sp.rotation.x=-0.2;g.add(sp);spikes.push(sp);
 }
 g.userData.spikes=spikes;
+g.userData.legs=legs;
+g.userData.arms=arms;
 g.userData.wheels=[];
 return g;
 }
@@ -441,7 +444,9 @@ if(blocked){car.v*=-0.25;if(Math.abs(car.v)<1)car.v=0;beep(120,0.12);}
 else{car.x=nx;car.z=nz;}
 car.x=Math.max(-1600,Math.min(1600,car.x));car.z=Math.max(-WORLD_Z,Math.min(WORLD_Z,car.z));
 for(const t of traffic){const d=Math.hypot(car.x-t.lane,car.z-t.z);if(d<3.2&&Math.abs(car.v)>3){car.v*=-0.3;addXP(2);beep(140,0.15);break;}}
-if(car.mesh){car.mesh.position.set(car.x,0,car.z);car.mesh.rotation.y=car.h;const spin=car.v*dt/0.42;for(const w of car.mesh.userData.wheels)w.rotation.x-=spin;}
+if(car.mesh){car.mesh.position.set(car.x,0,car.z);car.mesh.rotation.y=car.h;const spin=car.v*dt/0.42;for(const w of car.mesh.userData.wheels)w.rotation.x-=spin;
+if(car.mesh.userData.legs){const t=performance.now()/1000;const sw=Math.sin(t*8)*0.5*(Math.abs(car.v)>1?1:0);car.mesh.userData.legs[0].rotation.x=sw;car.mesh.userData.legs[1].rotation.x=-sw;if(car.mesh.userData.arms){car.mesh.userData.arms[0].rotation.x=-0.4-sw*0.6;car.mesh.userData.arms[1].rotation.x=-0.4+sw*0.6;}if(car.mesh.userData.tail1)car.mesh.userData.tail1.rotation.y=Math.sin(t*3)*0.2;if(car.mesh.userData.tail2)car.mesh.userData.tail2.rotation.y=Math.sin(t*3+1)*0.25;}
+}
 if(!throttle&&lastThrottle&&Math.abs(car.v)>10)hiss();
 lastThrottle=throttle;
 if(Math.abs(car.v)>100/3.6) addXP(0.5*dt*60);
@@ -503,6 +508,7 @@ if(now-lastNetSend>80){lastNetSend=now;try{ws.send(JSON.stringify({t:'state',x:c
 for(const [id,r] of remotes){
 if(!r.car){const sk=CAR_SKINS[(r.state.skin!==undefined?r.state.skin:0)]||CAR_SKINS[0];r.car=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);r.car.userData.nameSprite=makeNameSprite('');r.car.add(r.car.userData.nameSprite);scene.add(r.car);}
 r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
+if(r.car.userData.legs){const t=performance.now()/1000;const sw=Math.sin(t*8)*0.5;r.car.userData.legs[0].rotation.x=sw;r.car.userData.legs[1].rotation.x=-sw;if(r.car.userData.arms){r.car.userData.arms[0].rotation.x=-0.4-sw*0.6;r.car.userData.arms[1].rotation.x=-0.4+sw*0.6;}if(r.car.userData.tail1)r.car.userData.tail1.rotation.y=Math.sin(t*3)*0.2;if(r.car.userData.tail2)r.car.userData.tail2.rotation.y=Math.sin(t*3+1)*0.25;}
 if(r.car.userData.nameSprite){const want=(r.state.name||'Друг')+' Lv.'+(r.state.level||0);if(r.car.userData.nameSprite.userData.txt!==want){r.car.userData.nameSprite.userData.txt=want;const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(0,0,0,0.55)';x.fillRect(0,0,256,64);x.fillStyle='#ffd54f';x.fillText(want,128,32);const t=new THREE.CanvasTexture(c);r.car.userData.nameSprite.material.map.dispose();r.car.userData.nameSprite.material.map=t;r.car.userData.nameSprite.material.needsUpdate=true;}}
 if(now-(r.lastSeen||0)>5000){if(r.car)scene.remove(r.car);remotes.delete(id);}
 }
