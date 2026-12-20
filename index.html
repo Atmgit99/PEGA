@@ -84,7 +84,7 @@ function xpForLevel(l){return 100+(l+1)*50;}
 let devMode=false, devFly=false, devSpeed=false, devNoclip=false, flyY=0;
 let playerName='';
 let scene,camera,renderer,clock,keys={},started=false,menuOpen=true,role=null;
-let camYaw=0,camPitch=0.25,camDragging=false,camLastX=0,camLastY=0;
+let camYaw=0,camPitch=0.25,camDragging=false,camLastX=0,camLastY=0,camDist=1;
 const car={x:5,z:20,h:0,v:0,rev:false,onFoot:false};
 let playerChar,remoteCar,remoteState=null,peer,conn,myId,netConnected=false,lastNetSend=0;
 let audioCtx,engineOsc,engineGain,engineFilter,engineStarted=false;
@@ -528,7 +528,7 @@ document.getElementById('xpBar').style.width=Math.min(100,(xp/need)*100)+'%';
 function updateCamera(dt){
 const v=Math.abs(car.v),focus=car.onFoot?playerChar.position:car.mesh.position;
 const baseAng=car.h+camYaw;
-const dist=(car.onFoot?6:9)+v*0.10;
+const dist=((car.onFoot?6:9)+v*0.10)*camDist;
 const h=(car.onFoot?3.2:4)+v*0.02+Math.sin(camPitch)*dist;
 const fx=Math.sin(baseAng),fz=Math.cos(baseAng);
 const tx=focus.x-fx*dist,tz=focus.z-fz*dist;
@@ -608,6 +608,7 @@ document.getElementById('devLvl').onclick=()=>{level=100;saveProgress();};
 document.getElementById('devReset').onclick=()=>{level=0;xp=0;saveProgress();};
 init();
 const gameCanvas=document.querySelector('#game canvas');
+addEventListener('wheel',e=>{if(gameCanvas&&e.target===gameCanvas){camDist=Math.max(0.4,Math.min(2.5,camDist+e.deltaY*0.001));e.preventDefault();}},{passive:false});
 if(gameCanvas){
 gameCanvas.addEventListener('contextmenu',e=>e.preventDefault());
 gameCanvas.addEventListener('mousedown',e=>{if(e.button===2){camDragging=true;camLastX=e.clientX;camLastY=e.clientY;}});
