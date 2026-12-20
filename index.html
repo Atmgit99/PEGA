@@ -83,6 +83,7 @@ function xpForLevel(l){return 100+(l+1)*50;}
 let devMode=false, devFly=false, devSpeed=false, devNoclip=false, flyY=0;
 let playerName='';
 let scene,camera,renderer,clock,keys={},started=false,menuOpen=true,role=null;
+let camYaw=0,camPitch=0.25,camDragging=false,camLastX=0,camLastY=0;
 const car={x:5,z:20,h:0,v:0,rev:false,onFoot:false};
 let playerChar,remoteCar,remoteState=null,peer,conn,myId,netConnected=false,lastNetSend=0;
 let audioCtx,engineOsc,engineGain,engineFilter,engineStarted=false;
@@ -408,13 +409,16 @@ const need=xpForLevel(level);
 document.getElementById('xpBar').style.width=Math.min(100,(xp/need)*100)+'%';
  }
 function updateCamera(dt){
-const v=Math.abs(car.v),focus=car.onFoot?playerChar.position:car.mesh.position,fx=Math.sin(car.h),fz=Math.cos(car.h);
-const dist=(car.onFoot?6:9)+v*0.10,h=(car.onFoot?3.2:4)+v*0.02;
+const v=Math.abs(car.v),focus=car.onFoot?playerChar.position:car.mesh.position;
+const baseAng=car.h+camYaw;
+const dist=(car.onFoot?6:9)+v*0.10;
+const h=(car.onFoot?3.2:4)+v*0.02+Math.sin(camPitch)*dist;
+const fx=Math.sin(baseAng),fz=Math.cos(baseAng);
 const tx=focus.x-fx*dist,tz=focus.z-fz*dist;
 camera.position.x+=(tx-camera.position.x)*Math.min(1,dt*7);
 camera.position.y+=(h-camera.position.y)*Math.min(1,dt*7);
 camera.position.z+=(tz-camera.position.z)*Math.min(1,dt*7);
-camera.lookAt(focus.x+fx*12,1.5,focus.z+fz*12);
+camera.lookAt(focus.x,focus.y+1.5,focus.z);
 const targetFov=70+v*0.04;camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();
 }
 function loop(){
@@ -486,6 +490,16 @@ document.getElementById('devXP').onclick=()=>{addXP(1000);};
 document.getElementById('devLvl').onclick=()=>{level=100;saveProgress();};
 document.getElementById('devReset').onclick=()=>{level=0;xp=0;saveProgress();};
 init();
+const gameCanvas=document.querySelector('#game canvas');
+if(gameCanvas){
+gameCanvas.addEventListener('contextmenu',e=>e.preventDefault());
+gameCanvas.addEventListener('mousedown',e=>{if(e.button===2){camDragging=true;camLastX=e.clientX;camLastY=e.clientY;}});
+addEventListener('mouseup',e=>{if(e.button===2)camDragging=false;});
+addEventListener('mousemove',e=>{if(camDragging){camYaw-=(e.clientX-camLastX)*0.005;camPitch=Math.max(0.05,Math.min(1.2,camPitch+(e.clientY-camLastY)*0.005));camLastX=e.clientX;camLastY=e.clientY;}});
+gameCanvas.addEventListener('touchstart',e=>{if(e.touches.length===1){camDragging=true;camLastX=e.touches[0].clientX;camLastY=e.touches[0].clientY;}},{passive:true});
+gameCanvas.addEventListener('touchmove',e=>{if(camDragging&&e.touches.length===1){const t=e.touches[0];camYaw-=(t.clientX-camLastX)*0.005;camPitch=Math.max(0.05,Math.min(1.2,camPitch+(t.clientY-camLastY)*0.005));camLastX=t.clientX;camLastY=t.clientY;}},{passive:true});
+gameCanvas.addEventListener('touchend',e=>{if(e.touches.length===0)camDragging=false;});
+}
 </script>
 </body>
 </html>
