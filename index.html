@@ -110,11 +110,11 @@ return t;
 }  
 function buildWorld(){
 const g=new THREE.Mesh(new THREE.PlaneGeometry(12000,12000),mat(0x4a7c3a));g.rotation.x=-Math.PI/2;scene.add(g);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF*2,WORLD_Z*2),mat(0x3a3a3e));road.rotation.x=-Math.PI/2;road.position.y=0.01;scene.add(road);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF*2,WORLD_Z*2),mat(0x3a3a3e));road.rotation.x=-Math.PI/2;road.position.y=0.05;scene.add(road);
 for(const sx of[-1,1]){const c=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.18,WORLD_Z*2),mat(0xd8d8d0));c.position.set(sx*(ROAD_HALF+0.3),0.09,0);scene.add(c);}
-for(let z=-WORLD_Z;z<WORLD_Z;z+=12){const d=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.02,4),mat(0xffffff));d.position.set(0,0.03,z);scene.add(d);}
+for(let z=-WORLD_Z;z<WORLD_Z;z+=12){const d=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.02,4),mat(0xffffff));d.position.set(0,0.08,z);scene.add(d);}
 for(const cz of CROSS_Z){
-const s=new THREE.Mesh(new THREE.PlaneGeometry(400,SIDE_HALF*2),mat(0x3a3a3e));s.rotation.x=-Math.PI/2;s.position.set(0,0.012,cz);scene.add(s);
+const s=new THREE.Mesh(new THREE.PlaneGeometry(400,SIDE_HALF*2),mat(0x3a3a3e));s.rotation.x=-Math.PI/2;s.position.set(0,0.06,cz);scene.add(s);
 for(const sz of[-1,1]){const c=new THREE.Mesh(new THREE.BoxGeometry(400,0.18,0.6),mat(0xd8d8d0));c.position.set(0,0.09,cz+sz*(SIDE_HALF+0.3));scene.add(c);}
 for(let x=-600;x<600;x+=24){const d=new THREE.Mesh(new THREE.BoxGeometry(4,0.02,0.4),mat(0xffffff));d.position.set(x,0.03,cz);scene.add(d);}
 }
