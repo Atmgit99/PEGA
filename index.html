@@ -75,6 +75,7 @@ const VMAX=500/3.6,GEARS=[0,55,105,165,235,330,501];
 {name:'Белый',body:0xf5f5f5,stripe:0x000000},
 {name:'Красный',body:0xb71c1c,stripe:0xffffff},
 {name:'Танк',body:0x3a4a2a,stripe:0xffc400,tank:true,minLevel:100}
+{name:'Годзилла',body:0x2f3a2f,stripe:0x3a4a3a,godzilla:true,minLevel:999}
 ];
 let selectedSkin=0;
 let level=0, xp=0;
@@ -223,6 +224,33 @@ for(const[wx,wz]of[[-1.25,1.6],[1.25,1.6],[-1.25,-1.6],[1.25,-1.6]]){const w=new
 g.userData.wheels=wheels;
 return g;
 }
+function buildGodzilla(){
+const g=new THREE.Group();
+const bodyMat=new THREE.MeshStandardMaterial({color:0x2f3a2f,metalness:0.2,roughness:0.9});
+const body=new THREE.Mesh(new THREE.BoxGeometry(6,8,16),bodyMat);body.position.y=5;g.add(body);
+const head=new THREE.Mesh(new THREE.BoxGeometry(4.5,4.5,6),bodyMat);head.position.set(0,8.5,11);g.add(head);
+const snout=new THREE.Mesh(new THREE.BoxGeometry(3,2.2,3),bodyMat);snout.position.set(0,8,14.5);g.add(snout);
+const tail1=new THREE.Mesh(new THREE.BoxGeometry(4,4,7),bodyMat);tail1.position.set(0,4,-12);g.add(tail1);
+const tail2=new THREE.Mesh(new THREE.BoxGeometry(2.5,2.5,8),bodyMat);tail2.position.set(0,3,-19);g.add(tail2);
+for(const sx of[-3.5,3.5]){
+const leg=new THREE.Mesh(new THREE.BoxGeometry(2.5,6,3),bodyMat);leg.position.set(sx,3,4);g.add(leg);
+const foot=new THREE.Mesh(new THREE.BoxGeometry(3,1.5,4),bodyMat);foot.position.set(sx,0.75,4.5);g.add(foot);
+}
+for(const sx of[-4.2,4.2]){
+const arm=new THREE.Mesh(new THREE.BoxGeometry(1.5,4,1.5),bodyMat);arm.position.set(sx,7,8);arm.rotation.x=-0.4;g.add(arm);
+}
+const spikes=[];
+const spikeMat=new THREE.MeshStandardMaterial({color:0x555555,metalness:0.3,roughness:0.7,emissive:0x000000});
+for(let i=0;i<9;i++){
+const s=1.2+Math.sin(i*0.7)*0.5;
+const sp=new THREE.Mesh(new THREE.ConeGeometry(s*0.6,s*2,6),spikeMat.clone());
+sp.position.set(0,9.5+Math.sin(i)*1.2,-8+i*2.2);
+sp.rotation.x=-0.2;g.add(sp);spikes.push(sp);
+}
+g.userData.spikes=spikes;
+g.userData.wheels=[];
+return g;
+}
   function buildPerson(color){
 const g=new THREE.Group();
 const skin=0xe8b98f;
@@ -312,7 +340,7 @@ sun.shadow.camera.near=10;sun.shadow.camera.far=1500;sun.shadow.camera.left=-400
 scene.add(sun);
 const fill=new THREE.DirectionalLight(0x4a6fa5,0.35);fill.position.set(200,80,-150);scene.add(fill);
 buildWorld();
-const sk=CAR_SKINS[selectedSkin];const l=sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);l.position.set(car.x,0,car.z);scene.add(l);car.mesh=l;
+const sk=CAR_SKINS[selectedSkin];const l=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);l.position.set(car.x,0,car.z);scene.add(l);car.mesh=l;
 playerChar=buildPerson(0xff6f00);playerChar.visible=false;scene.add(playerChar);
 scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
 clock=new THREE.Clock();
@@ -321,6 +349,7 @@ bindInput();requestAnimationFrame(loop);
 }
 function bindInput(){
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape')toggleMenu();if(e.code==='KeyE'&&started)toggleCar();});
+addEventListener('keydown',e=>{if(e.code==='KeyV'){if(car.mesh&&car.mesh.userData.spikes){const on=!car.mesh.userData.spikeOn;car.mesh.userData.spikeOn=on;for(const sp of car.mesh.userData.spikes){sp.material.emissive.setHex(on?0x00aaff:0x000000);sp.material.emissiveIntensity=on?2:0;}}}});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 const bind=(id,code)=>{const el=document.getElementById(id);if(!el)return;const on=ev=>{ev.preventDefault();keys[code]=true;};const off=ev=>{ev.preventDefault();keys[code]=false;};el.addEventListener('touchstart',on);el.addEventListener('touchend',off);el.addEventListener('mousedown',on);el.addEventListener('mouseup',off);el.addEventListener('mouseleave',off);};
 bind('bL','ArrowLeft');bind('bR','ArrowRight');bind('bU','ArrowUp');bind('bD','ArrowDown');bind('bE','KeyE');
@@ -472,7 +501,7 @@ if(!ws||ws.readyState!==1||!myRoom)return;
 const now=performance.now();
 if(now-lastNetSend>80){lastNetSend=now;try{ws.send(JSON.stringify({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin,name:playerName,level:level}));}catch(e){}}
 for(const [id,r] of remotes){
-if(!r.car){const sk=CAR_SKINS[(r.state.skin!==undefined?r.state.skin:0)]||CAR_SKINS[0];r.car=sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);r.car.userData.nameSprite=makeNameSprite('');r.car.add(r.car.userData.nameSprite);scene.add(r.car);}
+if(!r.car){const sk=CAR_SKINS[(r.state.skin!==undefined?r.state.skin:0)]||CAR_SKINS[0];r.car=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);r.car.userData.nameSprite=makeNameSprite('');r.car.add(r.car.userData.nameSprite);scene.add(r.car);}
 r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
 if(r.car.userData.nameSprite){const want=(r.state.name||'Друг')+' Lv.'+(r.state.level||0);if(r.car.userData.nameSprite.userData.txt!==want){r.car.userData.nameSprite.userData.txt=want;const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(0,0,0,0.55)';x.fillRect(0,0,256,64);x.fillStyle='#ffd54f';x.fillText(want,128,32);const t=new THREE.CanvasTexture(c);r.car.userData.nameSprite.material.map.dispose();r.car.userData.nameSprite.material.map=t;r.car.userData.nameSprite.material.needsUpdate=true;}}
 if(now-(r.lastSeen||0)>5000){if(r.car)scene.remove(r.car);remotes.delete(id);}
@@ -531,7 +560,7 @@ document.getElementById('btnBack').onclick=()=>{document.getElementById('multiPa
   function renderSkins(){
 const row=document.getElementById('skinRow');row.innerHTML='';
 CAR_SKINS.forEach((s,i)=>{
-const locked=(s.tank&&playerName!=='Атмир');
+const locked=(s.tank&&playerName!=='Атмир')||(s.godzilla&&playerName!=='Атмир');
 const d=document.createElement('div');
 d.style.cssText='width:42px;height:42px;border-radius:50%;cursor:pointer;border:3px solid '+(i===selectedSkin?'#fff':'transparent')+';background:#'+(s.body.toString(16).padStart(6,'0'))+';display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;';
 if(locked){d.style.opacity='0.35';d.style.cursor='not-allowed';d.textContent='🔒';}
@@ -539,7 +568,7 @@ d.title=locked?('Откроется на '+s.minLevel+' уровне'):s.name;
 d.onclick=()=>{
 if(locked)return;
 selectedSkin=i;renderSkins();
-if(car.mesh&&scene){scene.remove(car.mesh);const sk=CAR_SKINS[selectedSkin];const nl=sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);nl.position.set(car.x,0,car.z);nl.rotation.y=car.h;scene.add(nl);car.mesh=nl;}
+if(car.mesh&&scene){scene.remove(car.mesh);const sk=CAR_SKINS[selectedSkin];const nl=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);nl.position.set(car.x,0,car.z);nl.rotation.y=car.h;scene.add(nl);car.mesh=nl;}
 };
 row.appendChild(d);
 });
