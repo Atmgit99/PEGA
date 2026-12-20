@@ -379,7 +379,7 @@ function beep(f,d){try{const ctx=ensureCtx(),o=ctx.createOscillator(),g=ctx.crea
 let lastHiss=0;
 function hiss(){const now=performance.now();if(now-lastHiss<500)return;lastHiss=now;try{const ctx=ensureCtx(),n=ctx.sampleRate*0.3|0,buf=ctx.createBuffer(1,n,ctx.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);const src=ctx.createBufferSource();src.buffer=buf;const g=ctx.createGain();g.gain.value=0.10;src.connect(g);g.connect(ctx.destination);src.start();}catch(e){}}
 function initAudio(){ensureCtx();if(car.onFoot)return;startEngineSound();}
-let engineAudio=null;
+let engineAudio=null,lastGear=0;
 function startEngineSound(){
 try{
 if(!engineAudio){engineAudio=new Audio('engine.m4a');engineAudio.loop=true;engineAudio.volume=0;}
@@ -388,18 +388,28 @@ engineAudio.play().catch(()=>{});
 }catch(e){}
 }
 function stopEngineSound(){
-try{if(engineAudio)engineAudio.volume=0;}catch(e){}
+try{if(engineAudio){engineAudio.pause();engineAudio.currentTime=0;engineAudio.volume=0;}}catch(e){}
 }
 function gearOf(kmh){for(let i=6;i>=1;i--)if(kmh>=GEARS[i-1])return i;return 1;}
 function updateEngineSound(dt,throttle,braking){
 if(!engineAudio||car.onFoot)return;
 const kmh=Math.abs(car.v*3.6);
-let gi=gearOf(kmh);const lo=GEARS[gi-1],hi=GEARS[gi];
+const gi=gearOf(kmh);
+const lo=GEARS[gi-1],hi=GEARS[gi];
 let r=Math.min(1,Math.max(0,(kmh-lo)/(hi-lo)));if(kmh<1)r=0;
-const idle=kmh<1&&!throttle;
-const vol=idle?0.05:(braking?0.04:0.10+r*0.30+(throttle?0.10:0));
-engineAudio.volume=Math.min(0.45,vol);
+if(kmh<1&&!throttle){
+engineAudio.volume=Math.max(0,engineAudio.volume-dt*3);
+if(engineAudio.volume<=0.01){engineAudio.pause();engineAudio.currentTime=0;}
+return;
+}
+if(engineAudio.paused)engineAudio.play().catch(()=>{});
+const vol=braking?0.04:0.10+r*0.30+(throttle?0.10:0);
+engineAudio.volume+=(Math.min(0.45,vol)-engineAudio.volume)*Math.min(1,dt*6);
 engineAudio.playbackRate=0.7+r*1.5+(throttle?0.1:0);
+if(gi!==lastGear){
+lastGear=gi;
+if(kmh>5){try{engineAudio.currentTime=0;}catch(e){}}
+}
 }
 let lastThrottle=false;
 function updateCar(dt){
