@@ -395,11 +395,16 @@ function updateEngineSound(dt,throttle,braking){
 if(!engineAudio||car.onFoot)return;
 const kmh=Math.abs(car.v*3.6);
 if(kmh<1&&!throttle){
-  engineAudio.pause();engineAudio.currentTime=0;engineAudio.volume=0;return;
+  engineAudio.pause();engineAudio.currentTime=0;engineAudio.volume=0;lastGear=0;return;
 }
 if(engineAudio.paused)engineAudio.play().catch(()=>{});
-
+const segs=[[12,16],[16,18],[18,21],[21,24],[24,28]];
 const gi=Math.max(1,Math.min(5,gearOf(kmh)));
+if(gi!==lastGear){
+  lastGear=gi;
+  const seg=segs[gi-1];
+  try{engineAudio.currentTime=seg[0];}catch(e){}
+}
 const r=Math.min(1,Math.max(0,(kmh-GEARS[gi-1])/(GEARS[gi]-GEARS[gi-1])));
 const vol=braking?0.06:0.10+r*0.30+(throttle?0.10:0);
 engineAudio.volume+=(Math.min(0.45,vol)-engineAudio.volume)*Math.min(1,dt*6);
