@@ -422,7 +422,7 @@ document.getElementById('btnBack').onclick=()=>{document.getElementById('multiPa
   function renderSkins(){
 const row=document.getElementById('skinRow');row.innerHTML='';
 CAR_SKINS.forEach((s,i)=>{
-const locked=(s.minLevel&&level<s.minLevel)||(s.tank&&playerName!=='Атмир');
+const locked=(s.tank&&playerName!=='Атмир');
 const d=document.createElement('div');
 d.style.cssText='width:42px;height:42px;border-radius:50%;cursor:pointer;border:3px solid '+(i===selectedSkin?'#fff':'transparent')+';background:#'+(s.body.toString(16).padStart(6,'0'))+';display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;';
 if(locked){d.style.opacity='0.35';d.style.cursor='not-allowed';d.textContent='🔒';}
