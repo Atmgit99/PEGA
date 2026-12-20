@@ -446,7 +446,7 @@ car.x=Math.max(-1600,Math.min(1600,car.x));car.z=Math.max(-WORLD_Z,Math.min(WORL
 for(const t of traffic){const d=Math.hypot(car.x-t.lane,car.z-t.z);if(d<3.2&&Math.abs(car.v)>3){car.v*=-0.3;addXP(2);beep(140,0.15);break;}}
 if(car.mesh){car.mesh.position.set(car.x,0,car.z);car.mesh.rotation.y=car.h;const spin=car.v*dt/0.42;for(const w of car.mesh.userData.wheels)w.rotation.x-=spin;const st=(keys['ArrowLeft']||keys['KeyA']?0.4:0)-(keys['ArrowRight']||keys['KeyD']?0.4:0);if(car.mesh.userData.wheels.length>=4){car.mesh.userData.wheels[0].rotation.y=st;car.mesh.userData.wheels[1].rotation.y=st;}car.mesh.rotation.z=st*0.08*Math.min(1,Math.abs(car.v)/15);}
 if(car.mesh.userData.legs){const t=performance.now()/1000;const sw=Math.sin(t*8)*0.5*(Math.abs(car.v)>1?1:0);car.mesh.userData.legs[0].rotation.x=sw;car.mesh.userData.legs[1].rotation.x=-sw;if(car.mesh.userData.arms){car.mesh.userData.arms[0].rotation.x=-0.4-sw*0.6;car.mesh.userData.arms[1].rotation.x=-0.4+sw*0.6;}if(car.mesh.userData.tail1)car.mesh.userData.tail1.rotation.y=Math.sin(t*3)*0.2;if(car.mesh.userData.tail2)car.mesh.userData.tail2.rotation.y=Math.sin(t*3+1)*0.25;}
-
+}
 if(!throttle&&lastThrottle&&Math.abs(car.v)>10)hiss();
 lastThrottle=throttle;
 if(Math.abs(car.v)>100/3.6) addXP(0.5*dt*60);
