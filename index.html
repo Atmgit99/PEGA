@@ -387,6 +387,7 @@ if(car.onFoot)return;
 engineAudio.play().catch(()=>{});
 }catch(e){}
 }
+function gearOf(kmh){for(let i=6;i>=1;i--)if(kmh>=GEARS[i-1])return i;return 1;}
 function updateEngineSound(dt,throttle,braking){
 if(!engineAudio||car.onFoot)return;
 const kmh=Math.abs(car.v*3.6);
