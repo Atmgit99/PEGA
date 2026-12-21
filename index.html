@@ -111,7 +111,11 @@ t.repeat.set(2,1.5);
 return t;
 }  
 function buildWorld(){
-const g=new THREE.Mesh(new THREE.PlaneGeometry(12000,12000),mat(0x4a7c3a));g.rotation.x=-Math.PI/2;scene.add(g);
+const gc=document.createElement('canvas');gc.width=256;gc.height=256;
+const gx=gc.getContext('2d');gx.fillStyle='#3f7a36';gx.fillRect(0,0,256,256);
+for(let i=0;i<2000;i++){gx.fillStyle='rgba(80,160,60,'+(Math.random()*0.25)+')';gx.fillRect(Math.random()*256,Math.random()*256,2,2);}
+const grassTex=new THREE.CanvasTexture(gc);grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.repeat.set(200,200);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(12000,12000),new THREE.MeshStandardMaterial({map:grassTex,roughness:1}));g.rotation.x=-Math.PI/2;scene.add(g);
 const rc=document.createElement('canvas');rc.width=128;rc.height=128;
 const rx=rc.getContext('2d');rx.fillStyle='#34343a';rx.fillRect(0,0,128,128);
 for(let i=0;i<500;i++){rx.fillStyle='rgba(255,255,255,'+(Math.random()*0.06)+')';rx.fillRect(Math.random()*128,Math.random()*128,2,2);}
@@ -333,15 +337,16 @@ const sx=skyC.getContext('2d');const grd=sx.createLinearGradient(0,0,0,256);
 grd.addColorStop(0,'#4a90d9');grd.addColorStop(0.5,'#87ceeb');grd.addColorStop(1,'#dff2ff');
 sx.fillStyle=grd;sx.fillRect(0,0,2,256);
 scene.background=new THREE.CanvasTexture(skyC);
-scene.fog=new THREE.Fog(0x87ceeb,1200,4000);
+scene.fog=new THREE.Fog(0x87ceeb,1500,5000);
 camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,2000);
 renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.9;renderer.outputEncoding=THREE.sRGBEncoding;document.getElementById('game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x444422,0.7));
-const sun=new THREE.DirectionalLight(0xfff0c0,1.2);sun.position.set(120,220,80);sun.castShadow=true;
+const sun=new THREE.DirectionalLight(0xfff4d6,1.6);sun.position.set(120,220,80);sun.castShadow=true;
 sun.shadow.mapSize.width=2048;sun.shadow.mapSize.height=2048;
 sun.shadow.camera.near=10;sun.shadow.camera.far=1500;sun.shadow.camera.left=-400;sun.shadow.camera.right=400;sun.shadow.camera.top=400;sun.shadow.camera.bottom=-400;
 scene.add(sun);
 const fill=new THREE.DirectionalLight(0x4a6fa5,0.35);fill.position.set(200,80,-150);scene.add(fill);
+const rim=new THREE.DirectionalLight(0x88aaff,0.6);rim.position.set(-150,100,-150);scene.add(rim);
 buildWorld();
 const sk=CAR_SKINS[selectedSkin];const l=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);l.position.set(car.x,0,car.z);scene.add(l);car.mesh=l;
 playerChar=buildPerson(0xff6f00);playerChar.visible=false;scene.add(playerChar);
