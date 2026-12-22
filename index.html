@@ -190,6 +190,36 @@ for(let i=0;i<600;i++){
 const x=(Math.random()*2-1)*4200,z=(Math.random()*2-1)*4200;
 if(Math.abs(x)<ROAD_HALF+1||CROSS_Z.some(cz=>Math.abs(z-cz)<SIDE_HALF+1))continue;
 const f=buildFlower();f.position.set(x,0,z);scene.add(f);
+// Фонарные столбы + провода
+const poleMat=new THREE.MeshStandardMaterial({color:0x333333,metalness:0.4,roughness:0.7});
+const lampMat=new THREE.MeshStandardMaterial({color:0xfff2b0,emissive:0xffe07a,emissiveIntensity:2.0});
+const poles=[];
+for(let side=-1;side<=1;side+=2){
+  for(let z=-4600;z<=4600;z+=120){
+    const x=side*(ROAD_HALF+6);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,7,6),poleMat);
+    pole.position.set(x,3.5,z);pole.castShadow=true;scene.add(pole);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.1,0.1),poleMat);
+    arm.position.set(x-side*0.5,6.8,z);scene.add(arm);
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.3,8,6),lampMat);
+    lamp.position.set(x+side*0.9,6.6,z);scene.add(lamp);
+    if(Math.abs(z)%360===0){
+      const light=new THREE.PointLight(0xffe07a,1.2,40,2);
+      light.position.set(x+side*0.9,6.6,z);scene.add(light);
+    }
+    poles.push({x:x+side*0.9,z:z,side});
+  }
+}
+function makeWire(a,b){
+  const pts=[new THREE.Vector3(a.x,6.8,a.z),new THREE.Vector3((a.x+b.x)/2,6.4,(a.z+b.z)/2),new THREE.Vector3(b.x,6.8,b.z)];
+  const geo=new THREE.BufferGeometry().setFromPoints(pts);
+  const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x111111}));
+  scene.add(line);
+}
+for(let side=-1;side<=1;side+=2){
+  const arr=poles.filter(p=>p.side===side).sort((a,b)=>a.z-b.z);
+  for(let i=0;i<arr.length-1;i++){makeWire(arr[i],arr[i+1]);}
+}
 }}
 function buildTrafficCar(color){
 const g=new THREE.Group();
