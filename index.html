@@ -213,10 +213,7 @@ function makeWire(a,b){
   const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x111111}));
   scene.add(line);
 }
-for(let side=-1;side<=1;side+=2){
-  const arr=poles.filter(p=>p.side===side).sort((a,b)=>a.z-b.z);
-  for(let i=0;i<arr.length-1;i++){makeWire(arr[i],arr[i+1]);}
-}
+
 }}
 function buildTrafficCar(color){
 const g=new THREE.Group();
