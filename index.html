@@ -662,6 +662,7 @@ gameCanvas.addEventListener('touchstart',e=>{if(e.touches.length===1){camDraggin
 gameCanvas.addEventListener('touchmove',e=>{if(camDragging&&e.touches.length===1){const t=e.touches[0];camYaw-=(t.clientX-camLastX)*0.005;camPitch=Math.max(0.05,Math.min(1.2,camPitch+(t.clientY-camLastY)*0.005));camLastX=t.clientX;camLastY=t.clientY;}},{passive:true});
 gameCanvas.addEventListener('touchend',e=>{if(e.touches.length===0)camDragging=false;});
 }
+
 </script>
 </body>
 </html>
