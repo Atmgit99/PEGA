@@ -649,8 +649,7 @@ if(car.mesh&&scene){scene.remove(car.mesh);const sk=CAR_SKINS[selectedSkin];cons
 row.appendChild(d);
 });
 }
-
-  init();
+init();
 const gameCanvas=document.querySelector('#game canvas');
 addEventListener('wheel',e=>{if(gameCanvas&&e.target===gameCanvas){camDist=Math.max(0.4,Math.min(2.5,camDist+e.deltaY*0.001));e.preventDefault();}},{passive:false});
 if(gameCanvas){
@@ -662,7 +661,6 @@ gameCanvas.addEventListener('touchstart',e=>{if(e.touches.length===1){camDraggin
 gameCanvas.addEventListener('touchmove',e=>{if(camDragging&&e.touches.length===1){const t=e.touches[0];camYaw-=(t.clientX-camLastX)*0.005;camPitch=Math.max(0.05,Math.min(1.2,camPitch+(t.clientY-camLastY)*0.005));camLastX=t.clientX;camLastY=t.clientY;}},{passive:true});
 gameCanvas.addEventListener('touchend',e=>{if(e.touches.length===0)camDragging=false;});
 }
-
 </script>
 </body>
 </html>
