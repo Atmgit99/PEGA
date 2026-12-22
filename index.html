@@ -651,6 +651,7 @@ if(car.mesh&&scene){scene.remove(car.mesh);const sk=CAR_SKINS[selectedSkin];cons
 row.appendChild(d);
 });
 }
+  }
 init();
 const gameCanvas=document.querySelector('#game canvas');
 addEventListener('wheel',e=>{if(gameCanvas&&e.target===gameCanvas){camDist=Math.max(0.4,Math.min(2.5,camDist+e.deltaY*0.001));e.preventDefault();}},{passive:false});
