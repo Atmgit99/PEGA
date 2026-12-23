@@ -501,8 +501,9 @@ let ws=null,myRoom=null;
 const remotes=new Map();
 const SERVERS=['Москва-1','Москва-2','Питер-1','Новосибирск-1','Общий'];
 const WS_URL='wss://miniature-train-wvjw4g79w9vxh5444-8080.app.github.dev';
+}
 
-function renderServers(){
+  function renderServers(){
 const box=document.getElementById('serverList');if(!box)return;box.innerHTML='';
 SERVERS.forEach(s=>{
 const b=document.createElement('button');b.className='mbtn';
@@ -519,7 +520,6 @@ ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.t==='state'&&d.id){remote
 ws.onerror=()=>{document.getElementById('roomStatus').textContent='Ошибка соединения';};
 ws.onclose=()=>{document.getElementById('roomStatus').textContent='Соединение закрыто';};
 }
-
 
 function updateMulti(){
 if(!ws||ws.readyState!==1||!myRoom)return;
