@@ -207,12 +207,6 @@ if(Math.abs(x)<ROAD_HALF+1||CROSS_Z.some(cz=>Math.abs(z-cz)<SIDE_HALF+1))continu
 const f=buildFlower();f.position.set(x,0,z);scene.add(f);
 
 }
-function makeWire(a,b){
-  const pts=[new THREE.Vector3(a.x,6.8,a.z),new THREE.Vector3((a.x+b.x)/2,6.4,(a.z+b.z)/2),new THREE.Vector3(b.x,6.8,b.z)];
-  const geo=new THREE.BufferGeometry().setFromPoints(pts);
-  const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x111111}));
-  scene.add(line);
-}
 function buildTrafficCar(color){
 const g=new THREE.Group();
 const b=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.85,4.4),mat(color));b.position.y=0.75;g.add(b);
@@ -501,7 +495,6 @@ let ws=null,myRoom=null;
 const remotes=new Map();
 const SERVERS=['Москва-1','Москва-2','Питер-1','Новосибирск-1','Общий'];
 const WS_URL='wss://miniature-train-wvjw4g79w9vxh5444-8080.app.github.dev';
-}
 
   function renderServers(){
 const box=document.getElementById('serverList');if(!box)return;box.innerHTML='';
