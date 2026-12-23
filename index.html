@@ -207,6 +207,7 @@ if(Math.abs(x)<ROAD_HALF+1||CROSS_Z.some(cz=>Math.abs(z-cz)<SIDE_HALF+1))continu
 const f=buildFlower();f.position.set(x,0,z);scene.add(f);
 
 }
+}
 function buildTrafficCar(color){
 const g=new THREE.Group();
 const b=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.85,4.4),mat(color));b.position.y=0.75;g.add(b);
