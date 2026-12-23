@@ -520,7 +520,17 @@ if(!ws||ws.readyState!==1||!myRoom)return;
 const now=performance.now();
 if(now-lastNetSend>80){lastNetSend=now;try{ws.send(JSON.stringify({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin,name:playerName,level:level}));}catch(e){}}
 for(const [id,r] of remotes){
-if(!r.car){const sk=CAR_SKINS[(r.state.skin!==undefined?r.state.skin:0)]||CAR_SKINS[0];r.car=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);r.car.userData.nameSprite=makeNameSprite('');r.car.add(r.car.userData.nameSprite);scene.add(r.car);}
+if(!r.car){const sk=CAR_SKINS[(r.state.skin!==undefined?r.state.skin:0)]||CAR_SKINS[0];r.car=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);r.car.userData.nameSprite=makeNameSprite('');r.car.add(r.car.userData.nameSprite);scene.add(r.car);}r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
+const newSkin=(r.state.skin!==undefined?r.state.skin:0);
+if(r.car&&r.lastSkin!==newSkin){
+  scene.remove(r.car);
+  const sk=CAR_SKINS[newSkin]||CAR_SKINS[0];
+  r.car=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);
+  r.car.userData.nameSprite=makeNameSprite('');
+  r.car.add(r.car.userData.nameSprite);
+  scene.add(r.car);
+  r.lastSkin=newSkin;
+}
 r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
 if(r.car.userData.legs){const t=performance.now()/1000;const sw=Math.sin(t*8)*0.5;r.car.userData.legs[0].rotation.x=sw;r.car.userData.legs[1].rotation.x=-sw;if(r.car.userData.arms){r.car.userData.arms[0].rotation.x=-0.4-sw*0.6;r.car.userData.arms[1].rotation.x=-0.4+sw*0.6;}if(r.car.userData.tail1)r.car.userData.tail1.rotation.y=Math.sin(t*3)*0.2;if(r.car.userData.tail2)r.car.userData.tail2.rotation.y=Math.sin(t*3+1)*0.25;}
 if(r.car.userData.nameSprite){const want=(r.state.name||'Друг')+' Lv.'+(r.state.level||0);if(r.car.userData.nameSprite.userData.txt!==want){r.car.userData.nameSprite.userData.txt=want;const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(0,0,0,0.55)';x.fillRect(0,0,256,64);x.fillStyle='#ffd54f';x.fillText(want,128,32);const t=new THREE.CanvasTexture(c);r.car.userData.nameSprite.material.map.dispose();r.car.userData.nameSprite.material.map=t;r.car.userData.nameSprite.material.needsUpdate=true;}}
@@ -530,7 +540,6 @@ if(now-(r.lastSeen||0)>5000){if(r.car)scene.remove(r.car);remotes.delete(id);}
 function updateHUD(){
 const kmh=Math.round(Math.abs(car.v*3.6));
 document.getElementById('speedLbl').textContent='Скорость: '+kmh+' км/ч';
-
 document.getElementById('maxLabel').style.display=(kmh>=499)?'block':'none';
 document.getElementById('lvlLbl').textContent='Уровень: '+level;
 const need=xpForLevel(level);
