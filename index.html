@@ -207,16 +207,27 @@ const door=new THREE.Mesh(new THREE.BoxGeometry(4,5,0.2),new THREE.MeshStandardM
 door.position.set(0,2.5,4772);scene.add(door);
 const ring=new THREE.Mesh(new THREE.CircleGeometry(2.5,32),new THREE.MeshStandardMaterial({color:0x00ff44,emissive:0x00aa22,emissiveIntensity:1.5}));
 ring.rotation.x=-Math.PI/2;ring.position.set(0,0.1,4776);scene.add(ring);
-// Гора Эльбрус (за домиком)
-const elbrusMat=new THREE.MeshStandardMaterial({color:0x8a8a8a,roughness:1});
-const snowMat=new THREE.MeshStandardMaterial({color:0xf5f9fc,roughness:1});
+// Гора Эльбрус (двуглавая, снежная)
+const rockMat=new THREE.MeshStandardMaterial({color:0x6b6f72,roughness:1});
+const snowMat=new THREE.MeshStandardMaterial({color:0xf7fbff,roughness:1});
+const greenMat=new THREE.MeshStandardMaterial({color:0x3f7a3a,roughness:1});
 const elbrus=new THREE.Group();
-const base=new THREE.Mesh(new THREE.ConeGeometry(600,900,32),elbrusMat);
-base.position.y=450;elbrus.add(base);
-const peak=new THREE.Mesh(new THREE.ConeGeometry(220,380,24),snowMat);
-peak.position.y=980;elbrus.add(peak);
-const peak2=new THREE.Mesh(new THREE.ConeGeometry(180,300,20),snowMat);
-peak2.position.set(220,940,0);elbrus.add(peak2);
+// предгорья (зелёные)
+const foot=new THREE.Mesh(new THREE.ConeGeometry(900,260,32),greenMat);
+foot.position.y=130;elbrus.add(foot);
+// каменное основание
+const rock=new THREE.Mesh(new THREE.ConeGeometry(700,520,32),rockMat);
+rock.position.y=260;elbrus.add(rock);
+// снежные склоны (два пика)
+const peakL=new THREE.Mesh(new THREE.ConeGeometry(360,620,28),snowMat);
+peakL.position.set(-180,520,0);elbrus.add(peakL);
+const peakR=new THREE.Mesh(new THREE.ConeGeometry(340,600,28),snowMat);
+peakR.position.set(200,510,0);elbrus.add(peakR);
+// вершины (острые)
+const tipL=new THREE.Mesh(new THREE.ConeGeometry(120,220,20),snowMat);
+tipL.position.set(-180,930,0);elbrus.add(tipL);
+const tipR=new THREE.Mesh(new THREE.ConeGeometry(110,200,20),snowMat);
+tipR.position.set(200,910,0);elbrus.add(tipR);
 elbrus.position.set(0,0,6800);
 scene.add(elbrus);
 }
@@ -366,8 +377,8 @@ const sx=skyC.getContext('2d');const grd=sx.createLinearGradient(0,0,0,256);
 grd.addColorStop(0,'#2a6fb5');grd.addColorStop(0.5,'#5aa6e0');grd.addColorStop(1,'#a8d8f0');
 sx.fillStyle=grd;sx.fillRect(0,0,2,256);
 scene.background=new THREE.CanvasTexture(skyC);
-scene.fog=new THREE.Fog(0x87ceeb,2000,6000);
-camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,2000);
+scene.fog=new THREE.Fog(0x87ceeb,3000,10000);
+camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,12000);
 renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.NoToneMapping;renderer.outputEncoding=THREE.sRGBEncoding;document.getElementById('game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x444422,0.5));
 const sun=new THREE.DirectionalLight(0xfff4d6,1.0);sun.position.set(120,220,80);sun.castShadow=true;
