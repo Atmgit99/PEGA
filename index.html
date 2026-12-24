@@ -207,6 +207,18 @@ const door=new THREE.Mesh(new THREE.BoxGeometry(4,5,0.2),new THREE.MeshStandardM
 door.position.set(0,2.5,4772);scene.add(door);
 const ring=new THREE.Mesh(new THREE.CircleGeometry(2.5,32),new THREE.MeshStandardMaterial({color:0x00ff44,emissive:0x00aa22,emissiveIntensity:1.5}));
 ring.rotation.x=-Math.PI/2;ring.position.set(0,0.1,4776);scene.add(ring);
+// Гора Эльбрус (за домиком)
+const elbrusMat=new THREE.MeshStandardMaterial({color:0x8a8a8a,roughness:1});
+const snowMat=new THREE.MeshStandardMaterial({color:0xf5f9fc,roughness:1});
+const elbrus=new THREE.Group();
+const base=new THREE.Mesh(new THREE.ConeGeometry(600,900,32),elbrusMat);
+base.position.y=450;elbrus.add(base);
+const peak=new THREE.Mesh(new THREE.ConeGeometry(220,380,24),snowMat);
+peak.position.y=980;elbrus.add(peak);
+const peak2=new THREE.Mesh(new THREE.ConeGeometry(180,300,20),snowMat);
+peak2.position.set(220,940,0);elbrus.add(peak2);
+elbrus.position.set(0,0,6800);
+scene.add(elbrus);
 }
 function buildTrafficCar(color){
 const g=new THREE.Group();
