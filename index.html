@@ -401,6 +401,16 @@ if(sk.godzilla||sk.tank){
   m.scale.setScalar(1);
   m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   car.mesh.add(m);
+  m.updateMatrixWorld(true);
+let ci=0;
+m.traverse(o=>{
+  if(o.isMesh && ci<40){
+    const wp=new THREE.Vector3();
+    o.getWorldPosition(wp);
+    console.log(ci, o.name, wp.x.toFixed(1), wp.y.toFixed(1), wp.z.toFixed(1));
+    ci++;
+  }
+});
 
  const wheels=[];
 const meshes=[];
