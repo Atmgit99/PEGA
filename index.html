@@ -403,20 +403,21 @@ if(sk.godzilla||sk.tank){
   car.mesh.add(m);
 
  const wheels=[];
-m.traverse(o=>{
-  if(!o.isMesh) return;
-  const nm=(o.name||'').toLowerCase();
-  if(/wheel|tire|tyre|rim|disk|колес/i.test(nm)) wheels.push(o);
+const meshes=[];
+m.traverse(o=>{if(o.isMesh)meshes.push(o);});
+// сортируем по удалённости от центра (X/Z)
+meshes.sort((a,b)=>{
+  const sa=Math.abs(a.position.x)+Math.abs(a.position.z);
+  const sb=Math.abs(b.position.x)+Math.abs(b.position.z);
+  return sb-sa;
 });
-if(!wheels.length){
-  const meshes=[];
-  m.traverse(o=>{if(o.isMesh)meshes.push(o);});
-  meshes.sort((a,b)=>{
-    const sa=Math.abs(a.position.x)+Math.abs(a.position.z);
-    const sb=Math.abs(b.position.x)+Math.abs(b.position.z);
-    return sb-sa;
-  });
-  wheels.push(...meshes.slice(0,4));
+// берём 4 самых удалённых, но только «круглые» (цилиндры)
+for(const o of meshes){
+  if(wheels.length>=4) break;
+  o.geometry.computeBoundingBox();
+  const s=new THREE.Vector3();o.geometry.boundingBox.getSize(s);
+  const max=Math.max(s.x,s.y,s.z),min=Math.min(s.x,s.y,s.z);
+  if(max>0.3&&max<1.5&&min>0.15&&min<max*0.8) wheels.push(o);
 }
 car.mesh.userData.wheels=wheels;
 console.log('Mazda wheels:', wheels.length, wheels.map(w=>w.name));
