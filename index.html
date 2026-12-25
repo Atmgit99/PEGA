@@ -371,6 +371,23 @@ return g;
 }
 
   function pickTarget(p){p.tx=p.pos.x+(Math.random()*2-1)*60;p.tz=p.pos.z+(Math.random()*2-1)*60;}
+  function spawnCar(skinIndex){
+  if(car.mesh){scene.remove(car.mesh);car.mesh=null;}
+  const sk=CAR_SKINS[skinIndex]||CAR_SKINS[0];
+  if(sk.godzilla||sk.tank){
+    const l=sk.godzilla?buildGodzilla():buildTank(sk.body,sk.stripe);
+    l.position.set(car.x,0,car.z);l.rotation.y=car.h;scene.add(l);car.mesh=l;
+    return;
+  }
+  car.mesh=new THREE.Group();car.mesh.position.set(car.x,0,car.z);car.mesh.rotation.y=car.h;scene.add(car.mesh);
+  const loader=new THREE.GLTFLoader();
+  loader.load('2008_mazda_furai/scene.gltf',gltf=>{
+    const m=gltf.scene;
+    m.scale.setScalar(1);
+    m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    car.mesh.add(m);
+  });
+}
 function init(){
 scene=new THREE.Scene();
 const skyC=document.createElement('canvas');skyC.width=2;skyC.height=256;
