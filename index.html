@@ -421,6 +421,7 @@ for(const o of meshes){
 }
 car.mesh.userData.wheels=wheels;
 console.log('Mazda wheels:', wheels.length, wheels.map(w=>w.name));
+wheels.forEach((w,i)=>console.log(i,w.name,w.position.x.toFixed(1),w.position.y.toFixed(1),w.position.z.toFixed(1)));
   });
 }
 playerChar=buildPerson(0xff6f00);playerChar.visible=false;scene.add(playerChar);
