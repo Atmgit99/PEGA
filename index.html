@@ -402,19 +402,25 @@ if(sk.godzilla||sk.tank){
   m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   car.mesh.add(m);
 
-  const wheels=[];
+ const wheels=[];
+m.traverse(o=>{
+  if(!o.isMesh) return;
+  const nm=(o.name||'').toLowerCase();
+  if(nm.includes('wheel')||nm.includes('tire')||nm.includes('tyre')||nm.includes('колес')) wheels.push(o);
+});
+if(!wheels.length){
   m.traverse(o=>{
     if(!o.isMesh) return;
-    if(/wheel|tire|tyre|колес/i.test(o.name||'')) wheels.push(o);
+    o.geometry.computeBoundingBox();
+    const bb=o.geometry.boundingBox;
+    const size=new THREE.Vector3();bb.getSize(size);
+    // колесо: вытянуто в одной оси, похоже на цилиндр (круглое в 2 осях)
+    const max=Math.max(size.x,size.y,size.z),min=Math.min(size.x,size.y,size.z);
+    if(max>0.3&&max<1.5&&min>0.15&&min<max*0.7) wheels.push(o);
   });
-  // если в модели нет имён — подхватываем цилиндры «колёсного» размера
-  if(!wheels.length) m.traverse(o=>{
-    if(!o.isMesh) return;
-    const p=o.geometry && o.geometry.parameters;
-    if(p && p.radiusTop>0.15 && p.radiusTop<1.3) wheels.push(o);
-  });
-  car.mesh.userData.wheels=wheels;
-  console.log('Mazda wheels:', wheels.length, wheels.map(w=>w.name));
+}
+car.mesh.userData.wheels=wheels;
+console.log('Mazda wheels:', wheels.length, wheels.map(w=>w.name));
 });
 }
 playerChar=buildPerson(0xff6f00);playerChar.visible=false;scene.add(playerChar);
@@ -514,12 +520,22 @@ if(car.mesh){
   car.mesh.rotation.y=car.h;
   const ud=car.mesh.userData;
  if(ud&&ud.wheels&&ud.wheels.length){
-  const spin=Math.abs(car.v)>0.15 ? car.v*dt/0.42 : 0;
-  for(const w of ud.wheels) w.rotation.x-=spin;
-    const st=(keys['ArrowLeft']||keys['KeyA']?0.4:0)-(keys['ArrowRight']||keys['KeyD']?0.4:0);
-    if(ud.wheels.length>=4){ud.wheels[0].rotation.y=st;ud.wheels[1].rotation.y=st;}
-    car.mesh.rotation.z=st*0.08*Math.min(1,Math.abs(car.v)/15);
+  // крутим только при движении (на остановке — 0)
+  if(Math.abs(car.v)>0.1){
+    const spin=car.v*dt/0.42;
+    for(const w of ud.wheels) w.rotation.x-=spin;
   }
+  // поворот передних колёс по рулю
+  const st=(keys['ArrowLeft']||keys['KeyA']?0.4:0)-(keys['ArrowRight']||keys['KeyD']?0.4:0);
+  // передние колёса — первые 2 (или по имени)
+  if(ud.wheels.length>=4){
+    ud.wheels[0].rotation.y=st;
+    ud.wheels[1].rotation.y=st;
+  }else{
+    for(const w of ud.wheels) w.rotation.y=st;
+  }
+  car.mesh.rotation.z=st*0.08*Math.min(1,Math.abs(car.v)/15);
+}
 }
 if(car.mesh.userData.legs){const t=performance.now()/1000;const sw=Math.sin(t*8)*0.5*(Math.abs(car.v)>1?1:0);car.mesh.userData.legs[0].rotation.x=sw;car.mesh.userData.legs[1].rotation.x=-sw;if(car.mesh.userData.arms){car.mesh.userData.arms[0].rotation.x=-0.4-sw*0.6;car.mesh.userData.arms[1].rotation.x=-0.4+sw*0.6;}if(car.mesh.userData.tail1)car.mesh.userData.tail1.rotation.y=Math.sin(t*3)*0.2;if(car.mesh.userData.tail2)car.mesh.userData.tail2.rotation.y=Math.sin(t*3+1)*0.25;}
 if(!throttle&&lastThrottle&&Math.abs(car.v)>10)hiss();
