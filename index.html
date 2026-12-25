@@ -30,6 +30,7 @@ html,body{margin:0;padding:0;overflow:hidden;background:#000;font-family:Arial;h
 #bE{right:96px;bottom:88px;font-size:20px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
@@ -388,7 +389,20 @@ scene.add(sun);
 const fill=new THREE.DirectionalLight(0x4a6fa5,0.35);fill.position.set(200,80,-150);scene.add(fill);
 const rim=new THREE.DirectionalLight(0x88aaff,0.6);rim.position.set(-150,100,-150);scene.add(rim);
 buildWorld();
-const sk=CAR_SKINS[selectedSkin];const l=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);l.position.set(car.x,0,car.z);scene.add(l);car.mesh=l;
+const sk=CAR_SKINS[selectedSkin];
+if(sk.godzilla||sk.tank){
+  const l=sk.godzilla?buildGodzilla():buildTank(sk.body,sk.stripe);
+  l.position.set(car.x,0,car.z);scene.add(l);car.mesh=l;
+}else{
+  car.mesh=new THREE.Group();car.mesh.position.set(car.x,0,car.z);scene.add(car.mesh);
+  const loader=new THREE.GLTFLoader();
+  loader.load('2008_mazda_furai/scene.gltf',gltf=>{
+    const m=gltf.scene;
+    m.scale.setScalar(1);
+    m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    car.mesh.add(m);
+  });
+}
 playerChar=buildPerson(0xff6f00);playerChar.visible=false;scene.add(playerChar);
 scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
 clock=new THREE.Clock();
