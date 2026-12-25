@@ -389,51 +389,8 @@ scene.add(sun);
 const fill=new THREE.DirectionalLight(0x4a6fa5,0.35);fill.position.set(200,80,-150);scene.add(fill);
 const rim=new THREE.DirectionalLight(0x88aaff,0.6);rim.position.set(-150,100,-150);scene.add(rim);
 buildWorld();
-const sk=CAR_SKINS[selectedSkin];
-if(sk.godzilla||sk.tank){
-  const l=sk.godzilla?buildGodzilla():buildTank(sk.body,sk.stripe);
-  l.position.set(car.x,0,car.z);scene.add(l);car.mesh=l;
-}else{
-  car.mesh=new THREE.Group();car.mesh.position.set(car.x,0,car.z);scene.add(car.mesh);
-  const loader=new THREE.GLTFLoader();
- loader.load('2008_mazda_furai/scene.gltf',gltf=>{
-  const m=gltf.scene;
-  m.scale.setScalar(1);
-  m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-  car.mesh.add(m);
-  m.updateMatrixWorld(true);
-let ci=0;
-m.traverse(o=>{
-  if(o.isMesh && ci<40){
-    const wp=new THREE.Vector3();
-    o.getWorldPosition(wp);
-    console.log(ci, o.name, wp.x.toFixed(1), wp.y.toFixed(1), wp.z.toFixed(1));
-    ci++;
-  }
-});
+spawnCar(selectedSkin);
 
- const wheels=[];
-const meshes=[];
-m.traverse(o=>{if(o.isMesh)meshes.push(o);});
-// сортируем по удалённости от центра (X/Z)
-meshes.sort((a,b)=>{
-  const sa=Math.abs(a.position.x)+Math.abs(a.position.z);
-  const sb=Math.abs(b.position.x)+Math.abs(b.position.z);
-  return sb-sa;
-});
-// берём 4 самых удалённых, но только «круглые» (цилиндры)
-for(const o of meshes){
-  if(wheels.length>=4) break;
-  o.geometry.computeBoundingBox();
-  const s=new THREE.Vector3();o.geometry.boundingBox.getSize(s);
-  const max=Math.max(s.x,s.y,s.z),min=Math.min(s.x,s.y,s.z);
-  if(max>0.3&&max<1.5&&min>0.15&&min<max*0.8) wheels.push(o);
-}
-car.mesh.userData.wheels=wheels;
-console.log('Mazda wheels:', wheels.length, wheels.map(w=>w.name));
-wheels.forEach((w,i)=>console.log(i,w.name,w.position.x.toFixed(1),w.position.y.toFixed(1),w.position.z.toFixed(1)));
-  });
-}
 playerChar=buildPerson(0xff6f00);playerChar.visible=false;scene.add(playerChar);
 scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
 clock=new THREE.Clock();
@@ -665,8 +622,7 @@ if(locked){d.style.opacity='0.35';d.style.cursor='not-allowed';d.textContent='�
 d.title=locked?('Откроется на '+s.minLevel+' уровне'):s.name;
 d.onclick=()=>{
 if(locked)return;
-selectedSkin=i;renderSkins();
-if(car.mesh&&scene){scene.remove(car.mesh);const sk=CAR_SKINS[selectedSkin];const nl=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);nl.position.set(car.x,0,car.z);nl.rotation.y=car.h;scene.add(nl);car.mesh=nl;}
+selectedSkin=i;renderSkins();spawnCar(selectedSkin);
 };
 row.appendChild(d);
 });
@@ -719,7 +675,7 @@ d.title=s.name;
 d.onclick=()=>{
 if(locked)return;
 selectedSkin=i;renderSkinsGame();
-if(car.mesh&&scene){scene.remove(car.mesh);const sk=CAR_SKINS[selectedSkin];const nl=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);nl.position.set(car.x,0,car.z);nl.rotation.y=car.h;scene.add(nl);car.mesh=nl;}
+spawnCar(selectedSkin);
 };
 row.appendChild(d);
 });
