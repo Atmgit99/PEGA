@@ -78,7 +78,7 @@ const VMAX=500/3.6,GEARS=[0,60,120,190,280,501];
 {name:'Чёрный',body:0x0c0c0c,stripe:0xffc400},
 {name:'Синий',body:0x0d47a1,stripe:0xffc400},
 {name:'Серый',body:0x616161,stripe:0x000000},
-{name:'Белый',body:0xf5f5f5,stripe:0x000000},
+{name:'Dodge Challenger',body:0x000000,stripe:0xffffff,gltf:'2020_dodge_challenger_srt_super_stock/scene.gltf',wheelRadius:0.35},
 {name:'Красный',body:0xb71c1c,stripe:0xffffff},
 {name:'Танк',body:0x3a4a2a,stripe:0xffc400,tank:true,minLevel:100},
 {name:'Годзилла',body:0x2f3a2f,stripe:0x3a4a3a,godzilla:true,minLevel:999},
@@ -379,29 +379,57 @@ return g;
 }
 
   function pickTarget(p){p.tx=p.pos.x+(Math.random()*2-1)*60;p.tz=p.pos.z+(Math.random()*2-1)*60;}
-  function spawnCar(skinIndex){
-  if(car.mesh){scene.remove(car.mesh);car.mesh=null;}
-  const sk=CAR_SKINS[skinIndex]||CAR_SKINS[0];
-  if(sk.godzilla||sk.tank){
-    const l=sk.godzilla?buildGodzilla():buildTank(sk.body,sk.stripe);
-    l.position.set(car.x,0,car.z);l.rotation.y=car.h;scene.add(l);car.mesh=l;
-    return;
-  }
-  car.mesh=new THREE.Group();car.mesh.position.set(car.x,0,car.z);car.mesh.rotation.y=car.h;scene.add(car.mesh);
+  function loadGltfCar(url, targetGroup, opts){
+  opts=opts||{};
   const loader=new THREE.GLTFLoader();
-   loader.load('2008_mazda_furai/scene.gltf',gltf=>{
+  loader.load(url,gltf=>{
     const m=gltf.scene;
     m.scale.setScalar(1);
     m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-    car.mesh.add(m);
+    targetGroup.add(m);
 
-    // 4 группы колёс в модели: WHEEL_RR_207, WHEEL_LR_225, WHEEL_LF_240, WHEEL_RF_258
     const wheels=[];
-    m.traverse(o=>{if(/^WHEEL_(RR|LR|LF|RF)_/i.test(o.name||''))wheels.push(o);});
-    car.mesh.userData.wheels=wheels;
-    car.mesh.userData.wheelRadius=0.332;
-    console.log('Mazda wheels:',wheels.length,wheels.map(w=>w.name));
+    m.traverse(o=>{
+      if(o.isMesh && /wheel|tire|tyre|колес/i.test(o.name||'')) wheels.push(o);
+    });
+    if(!wheels.length && opts.wheelRadius){
+      m.traverse(o=>{
+        if(o.isMesh && o.geometry && o.geometry.parameters){
+          const p=o.geometry.parameters;
+          if(p.radiusTop && Math.abs(p.radiusTop-opts.wheelRadius)<0.05) wheels.push(o);
+        }
+      });
+    }
+    targetGroup.userData.wheels=wheels;
+    targetGroup.userData.wheelRadius=opts.wheelRadius||0.35;
+    console.log('Car wheels:',wheels.length,wheels.map(w=>w.name));
   });
+}
+  function spawnCar(skinIndex){
+  if(car.mesh){scene.remove(car.mesh);car.mesh=null;}
+  const sk=CAR_SKINS[skinIndex]||CAR_SKINS[0];
+
+  if(sk.godzilla){
+    const l=buildGodzilla();l.position.set(car.x,0,car.z);l.rotation.y=car.h;scene.add(l);car.mesh=l;return;
+  }
+  if(sk.tank){
+    const l=buildTank(sk.body,sk.stripe);l.position.set(car.x,0,car.z);l.rotation.y=car.h;scene.add(l);car.mesh=l;return;
+  }
+
+  car.mesh=new THREE.Group();car.mesh.position.set(car.x,0,car.z);car.mesh.rotation.y=car.h;scene.add(car.mesh);
+
+  if(sk.gltf){
+    loadGltfCar(sk.gltf,car.mesh,{wheels:true,wheelRadius:sk.wheelRadius||0.35});
+  }else{
+    const loader=new THREE.GLTFLoader();
+    loader.load('2008_mazda_furai/scene.gltf',gltf=>{
+      const m=gltf.scene;m.scale.setScalar(1);
+      m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+      car.mesh.add(m);
+      const wheels=[];m.traverse(o=>{if(/^WHEEL_(RR|LR|LF|RF)_/i.test(o.name||''))wheels.push(o);});
+      car.mesh.userData.wheels=wheels;car.mesh.userData.wheelRadius=0.332;
+    });
+  }
 }
 function init(){
 scene=new THREE.Scene();
