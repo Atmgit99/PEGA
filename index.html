@@ -622,15 +622,46 @@ if(!ws||ws.readyState!==1||!myRoom)return;
 const now=performance.now();
 if(now-lastNetSend>80){lastNetSend=now;try{ws.send(JSON.stringify({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin,name:playerName,level:level}));}catch(e){}}
 for(const [id,r] of remotes){
-if(!r.car){const sk=CAR_SKINS[(r.state.skin!==undefined?r.state.skin:0)]||CAR_SKINS[0];r.car=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);r.car.userData.nameSprite=makeNameSprite('');r.car.add(r.car.userData.nameSprite);scene.add(r.car);}r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
+if(!r.car){
+  const sk=CAR_SKINS[(r.state.skin!==undefined?r.state.skin:0)]||CAR_SKINS[0];
+  r.car=new THREE.Group();
+  r.car.position.set(r.state.x,0,r.state.z);
+  r.car.rotation.y=r.state.h;
+  scene.add(r.car);
+  r.car.userData.nameSprite=makeNameSprite('');
+  r.car.add(r.car.userData.nameSprite);
+  if(sk.godzilla){
+    const l=buildGodzilla();l.position.set(0,0,0);r.car.add(l);
+  }else if(sk.tank){
+    const l=buildTank(sk.body,sk.stripe);l.position.set(0,0,0);r.car.add(l);
+  }else if(sk.gltf && !r.car.userData.gltfLoading){
+    r.car.userData.gltfLoading=true;
+    loadGltfCar(sk.gltf,r.car,{wheels:true,wheelRadius:sk.wheelRadius||0.35});
+  }else{
+    const l=buildLambo(sk.body,sk.stripe);l.position.set(0,0,0);r.car.add(l);
+  }
+}
+r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
 const newSkin=(r.state.skin!==undefined?r.state.skin:0);
 if(r.car&&r.lastSkin!==newSkin){
   scene.remove(r.car);
   const sk=CAR_SKINS[newSkin]||CAR_SKINS[0];
-  r.car=sk.godzilla?buildGodzilla():sk.tank?buildTank(sk.body,sk.stripe):buildLambo(sk.body,sk.stripe);
+  r.car=new THREE.Group();
+  r.car.position.set(r.state.x,0,r.state.z);
+  r.car.rotation.y=r.state.h;
+  scene.add(r.car);
   r.car.userData.nameSprite=makeNameSprite('');
   r.car.add(r.car.userData.nameSprite);
-  scene.add(r.car);
+  if(sk.godzilla){
+    const l=buildGodzilla();l.position.set(0,0,0);r.car.add(l);
+  }else if(sk.tank){
+    const l=buildTank(sk.body,sk.stripe);l.position.set(0,0,0);r.car.add(l);
+  }else if(sk.gltf && !r.car.userData.gltfLoading){
+    r.car.userData.gltfLoading=true;
+    loadGltfCar(sk.gltf,r.car,{wheels:true,wheelRadius:sk.wheelRadius||0.35});
+  }else{
+    const l=buildLambo(sk.body,sk.stripe);l.position.set(0,0,0);r.car.add(l);
+  }
   r.lastSkin=newSkin;
 }
 r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
