@@ -389,11 +389,18 @@ return g;
   }
   car.mesh=new THREE.Group();car.mesh.position.set(car.x,0,car.z);car.mesh.rotation.y=car.h;scene.add(car.mesh);
   const loader=new THREE.GLTFLoader();
-  loader.load('2008_mazda_furai/scene.gltf',gltf=>{
+   loader.load('2008_mazda_furai/scene.gltf',gltf=>{
     const m=gltf.scene;
     m.scale.setScalar(1);
     m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     car.mesh.add(m);
+
+    // 4 группы колёс в модели: WHEEL_RR_207, WHEEL_LR_225, WHEEL_LF_240, WHEEL_RF_258
+    const wheels=[];
+    m.traverse(o=>{if(/^WHEEL_(RR|LR|LF|RF)_/i.test(o.name||''))wheels.push(o);});
+    car.mesh.userData.wheels=wheels;
+    car.mesh.userData.wheelRadius=0.332;
+    console.log('Mazda wheels:',wheels.length,wheels.map(w=>w.name));
   });
 }
 function init(){
@@ -478,6 +485,19 @@ engineAudio.volume+=(Math.min(0.45,vol)-engineAudio.volume)*Math.min(1,dt*6);
 engineAudio.playbackRate+=(1.0-engineAudio.playbackRate)*Math.min(1,dt*6);
 }
 let lastThrottle=false;
+// Вращение колёс Mazda: угол = пройденный путь / радиус колеса
+const wheelAxisX=new THREE.Vector3(1,0,0);
+const wheelSpinQ=new THREE.Quaternion();
+let wheelSpin=0;
+function spinMazdaWheels(speed,dt){
+  const ud=car.mesh&&car.mesh.userData;
+  const wheels=ud&&ud.wheels;
+  if(!wheels||!wheels.length)return;
+  const radius=ud.wheelRadius||0.332;
+  wheelSpin+=speed*dt/radius;
+  wheelSpinQ.setFromAxisAngle(wheelAxisX,wheelSpin);
+  for(const w of wheels)w.quaternion.copy(wheelSpinQ);
+}
 function updateCar(dt){
 if((keys['ControlLeft']||keys['ControlRight'])&&Math.abs(car.v)>50/3.6){car.v=0;}
 if(car.onFoot)return;
@@ -511,7 +531,7 @@ for(const t of traffic){const d=Math.hypot(car.x-t.lane,car.z-t.z);if(d<3.2&&Mat
 if(car.mesh){
   car.mesh.position.set(car.x,0,car.z);
   car.mesh.rotation.y=car.h;
-  const ud=car.mesh.userData;
+  spinMazdaWheels(car.v,dt);
 }
 if(car.mesh.userData.legs){const t=performance.now()/1000;const sw=Math.sin(t*8)*0.5*(Math.abs(car.v)>1?1:0);car.mesh.userData.legs[0].rotation.x=sw;car.mesh.userData.legs[1].rotation.x=-sw;if(car.mesh.userData.arms){car.mesh.userData.arms[0].rotation.x=-0.4-sw*0.6;car.mesh.userData.arms[1].rotation.x=-0.4+sw*0.6;}if(car.mesh.userData.tail1)car.mesh.userData.tail1.rotation.y=Math.sin(t*3)*0.2;if(car.mesh.userData.tail2)car.mesh.userData.tail2.rotation.y=Math.sin(t*3+1)*0.25;}
 if(!throttle&&lastThrottle&&Math.abs(car.v)>10)hiss();
