@@ -172,20 +172,18 @@ const dir=i<3?1:-1,g2=buildTrafficCar(tc[i]),lane=dir===1?-7:7;
 const z=-WORLD_Z+(i%12)*(2*WORLD_Z/12)+100;g2.position.set(lane,0,z);g2.rotation.y=dir===1?0:Math.PI;scene.add(g2);
 traffic.push({mesh:g2,dir,lane,z});
 }
-// Загрузка модели деревьев
-const treeLoader=new THREE.FBXLoader(); // или GLTFLoader
-treeLoader.load('trees/trees.fbx',fbx=>{
-  const base=fbx;
-  base.scale.setScalar(0.5); // подстрой размер (больше/меньше)
+const treeLoader=new THREE.GLTFLoader();
+treeLoader.load('trees/trees.gltf',gltf=>{
+  const base=gltf.scene;
+  base.scale.setScalar(0.5);
   base.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-  // расставляем 300 копий
   for(let i=0;i<300;i++){
     const x=(Math.random()*2-1)*4200,z=(Math.random()*2-1)*4200;
     if(Math.abs(x)<ROAD_HALF+4||CROSS_Z.some(cz=>Math.abs(z-cz)<SIDE_HALF+4))continue;
     if(houses.some(h=>Math.abs(x-h.x)<h.w/2+3&&Math.abs(z-h.z)<h.d/2+3))continue;
     const t=base.clone(true);
     t.position.set(x,0,z);
-    t.scale.setScalar(0.5+Math.random()*0.5); // разные размеры
+    t.scale.setScalar(0.5+Math.random()*0.5);
     scene.add(t);
   }
 });
