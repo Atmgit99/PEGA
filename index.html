@@ -175,9 +175,9 @@ traffic.push({mesh:g2,dir,lane,z});
 const treeLoader=new THREE.GLTFLoader();
 treeLoader.load('tree_low_poly_lowpoly/scene.gltf',gltf=>{
   const base=gltf.scene;
-  base.scale.setScalar(0.5);
+  base.scale.setScalar(0.8);
   base.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-  for(let i=0;i<300;i++){
+  for(let i=0;i<1000;i++){
     const x=(Math.random()*2-1)*4200,z=(Math.random()*2-1)*4200;
     if(Math.abs(x)<ROAD_HALF+4||CROSS_Z.some(cz=>Math.abs(z-cz)<SIDE_HALF+4))continue;
     if(houses.some(h=>Math.abs(x-h.x)<h.w/2+3&&Math.abs(z-h.z)<h.d/2+3))continue;
