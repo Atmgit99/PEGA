@@ -173,7 +173,7 @@ const z=-WORLD_Z+(i%12)*(2*WORLD_Z/12)+100;g2.position.set(lane,0,z);g2.rotation
 traffic.push({mesh:g2,dir,lane,z});
 }
 const treeLoader=new THREE.GLTFLoader();
-treeLoader.load('trees/trees.gltf',gltf=>{
+treeLoader.load('tree_low_poly_lowpoly/scene.gltf',gltf=>{
   const base=gltf.scene;
   base.scale.setScalar(0.5);
   base.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
