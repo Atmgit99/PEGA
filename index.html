@@ -680,8 +680,7 @@ function joinServer(name){
 document.getElementById('roomStatus').textContent='Подключаемся к '+name+'…';
 try{ws=new WebSocket(WS_URL);}catch(e){document.getElementById('roomStatus').textContent='Ошибка подключения';return;}
 ws.onopen=()=>{ws.send(JSON.stringify({t:'join',room:name}));myRoom=name;document.getElementById('roomStatus').textContent='В комнате '+name+'. Ждём игроков…';startGame();};
-ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.t==='state'&&d.id){remotes.set(d.id,{state:d,car:(remotes.get(d.id)||{}).car,lastSeen:performance.now()});}}catch(e){}};
-ws.onerror=()=>{document.getElementById('roomStatus').textContent='Ошибка соединения';};
+ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.t==='state'&&d.id){const r=remotes.get(d.id)||{};r.state=d;r.lastSeen=performance.now();remotes.set(d.id,r);}}catch(e){}};
 ws.onclose=()=>{document.getElementById('roomStatus').textContent='Соединение закрыто';};
 }
 
@@ -690,52 +689,38 @@ if(!ws||ws.readyState!==1||!myRoom)return;
 const now=performance.now();
 if(now-lastNetSend>80){lastNetSend=now;try{ws.send(JSON.stringify({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin,name:playerName,level:level}));}catch(e){}}
 for(const [id,r] of remotes){
-if(!r.car){
-  const sk=CAR_SKINS[(r.state.skin!==undefined?r.state.skin:0)]||CAR_SKINS[0];
-  r.car=new THREE.Group();
-  r.car.position.set(r.state.x,0,r.state.z);
-  r.car.rotation.y=r.state.h;
-  scene.add(r.car);
-  r.car.userData.nameSprite=makeNameSprite('');
-  r.car.add(r.car.userData.nameSprite);
-  if(sk.godzilla){
-    const l=buildGodzilla();l.position.set(0,0,0);r.car.add(l);
-  }else if(sk.tank){
-    const l=buildTank(sk.body,sk.stripe);l.position.set(0,0,0);r.car.add(l);
-  }else if(sk.gltf && !r.car.userData.gltfLoading){
-    r.car.userData.gltfLoading=true;
-    loadGltfCar(sk.gltf,r.car,{wheels:true,wheelRadius:sk.wheelRadius||0.35});
-  }else{
-    const l=buildLambo(sk.body,sk.stripe);l.position.set(0,0,0);r.car.add(l);
-  }
-}
-r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
-const newSkin=(r.state.skin!==undefined?r.state.skin:0);
-if(r.car&&r.lastSkin!==newSkin){
-  scene.remove(r.car);
+  if(!r.state)continue;
+  const newSkin=(r.state.skin!==undefined?r.state.skin:0);
   const sk=CAR_SKINS[newSkin]||CAR_SKINS[0];
-  r.car=new THREE.Group();
-  r.car.position.set(r.state.x,0,r.state.z);
-  r.car.rotation.y=r.state.h;
-  scene.add(r.car);
-  r.car.userData.nameSprite=makeNameSprite('');
-  r.car.add(r.car.userData.nameSprite);
-  if(sk.godzilla){
-    const l=buildGodzilla();l.position.set(0,0,0);r.car.add(l);
-  }else if(sk.tank){
-    const l=buildTank(sk.body,sk.stripe);l.position.set(0,0,0);r.car.add(l);
-  }else if(sk.gltf && !r.car.userData.gltfLoading){
-    r.car.userData.gltfLoading=true;
-    loadGltfCar(sk.gltf,r.car,{wheels:true,wheelRadius:sk.wheelRadius||0.35});
-  }else{
-    const l=buildLambo(sk.body,sk.stripe);l.position.set(0,0,0);r.car.add(l);
+
+  // пересоздаём машину только если её ещё нет или реально сменился скин
+  if(!r.car || r.lastSkin!==newSkin){
+    if(r.car)scene.remove(r.car);
+    const g=new THREE.Group();
+    g.position.set(r.state.x,0,r.state.z);
+    g.rotation.y=r.state.h;
+    g.userData.nameSprite=makeNameSprite('');
+    g.add(g.userData.nameSprite);
+    if(sk.godzilla){
+      const l=buildGodzilla();l.position.set(0,0,0);g.add(l);
+    }else if(sk.tank){
+      const l=buildTank(sk.body,sk.stripe);l.position.set(0,0,0);g.add(l);
+    }else if(sk.gltf){
+      g.userData.gltfLoading=true;
+      loadGltfCar(sk.gltf,g,{wheels:true,wheelRadius:sk.wheelRadius||0.35});
+    }else{
+      const l=buildLambo(sk.body,sk.stripe);l.position.set(0,0,0);g.add(l);
+    }
+    r.car=g;
+    r.lastSkin=newSkin;
+    scene.add(r.car);
   }
-  r.lastSkin=newSkin;
-}
-r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
-if(r.car.userData.legs){const t=performance.now()/1000;const sw=Math.sin(t*8)*0.5;r.car.userData.legs[0].rotation.x=sw;r.car.userData.legs[1].rotation.x=-sw;if(r.car.userData.arms){r.car.userData.arms[0].rotation.x=-0.4-sw*0.6;r.car.userData.arms[1].rotation.x=-0.4+sw*0.6;}if(r.car.userData.tail1)r.car.userData.tail1.rotation.y=Math.sin(t*3)*0.2;if(r.car.userData.tail2)r.car.userData.tail2.rotation.y=Math.sin(t*3+1)*0.25;}
-if(r.car.userData.nameSprite){const want=(r.state.name||'Друг')+' Lv.'+(r.state.level||0);if(r.car.userData.nameSprite.userData.txt!==want){r.car.userData.nameSprite.userData.txt=want;const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(0,0,0,0.55)';x.fillRect(0,0,256,64);x.fillStyle='#ffd54f';x.fillText(want,128,32);const t=new THREE.CanvasTexture(c);r.car.userData.nameSprite.material.map.dispose();r.car.userData.nameSprite.material.map=t;r.car.userData.nameSprite.material.needsUpdate=true;}}
-if(now-(r.lastSeen||0)>5000){if(r.car)scene.remove(r.car);remotes.delete(id);}
+
+  r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
+
+  if(r.car.userData.legs){const t=performance.now()/1000;const sw=Math.sin(t*8)*0.5;r.car.userData.legs[0].rotation.x=sw;r.car.userData.legs[1].rotation.x=-sw;if(r.car.userData.arms){r.car.userData.arms[0].rotation.x=-0.4-sw*0.6;r.car.userData.arms[1].rotation.x=-0.4+sw*0.6;}if(r.car.userData.tail1)r.car.userData.tail1.rotation.y=Math.sin(t*3)*0.2;if(r.car.userData.tail2)r.car.userData.tail2.rotation.y=Math.sin(t*3+1)*0.25;}
+  if(r.car.userData.nameSprite){const want=(r.state.name||'Друг')+' Lv.'+(r.state.level||0);if(r.car.userData.nameSprite.userData.txt!==want){r.car.userData.nameSprite.userData.txt=want;const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(0,0,0,0.55)';x.fillRect(0,0,256,64);x.fillStyle='#ffd54f';x.fillText(want,128,32);const t=new THREE.CanvasTexture(c);r.car.userData.nameSprite.material.map.dispose();r.car.userData.nameSprite.material.map=t;r.car.userData.nameSprite.material.needsUpdate=true;}}
+  if(now-(r.lastSeen||0)>5000){if(r.car)scene.remove(r.car);remotes.delete(id);}
 }
 }
 function updateHUD(){
