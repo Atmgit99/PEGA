@@ -509,6 +509,7 @@ function loadGltfCar(url, targetGroup, opts){
   }
 
   car.mesh=new THREE.Group();car.mesh.position.set(car.x,0,car.z);car.mesh.rotation.y=car.h;scene.add(car.mesh);
+    if(sk.jet){car.mesh.rotation.order='YXZ';loadJetCar(car.mesh);return;}
 
   if(sk.gltf){
     loadGltfCar(sk.gltf,car.mesh,{wheels:true,wheelRadius:sk.wheelRadius||0.35});
@@ -614,9 +615,63 @@ function spinWheels(group,speed,dt){
     if(base) w.quaternion.copy(base).multiply(wheelSpinQ);
   }
 }
+let jetAir=false,jetTrick=null,jetTrickT=0,jetLock=false;
+const _edge={};
+function edge(code){const on=!!keys[code];const r=on&&!_edge[code];_edge[code]=on;return r;}
+function updateJet(dt){
+  const gas=keys['KeyW']||keys['ArrowUp'],brake=keys['KeyS']||keys['ArrowDown'];
+  const yaw=((keys['KeyA']||keys['ArrowLeft'])?1:0)-((keys['KeyD']||keys['ArrowRight'])?1:0);
+  const pitchIn=(keys['ArrowUp']?1:0)-(keys['ArrowDown']?1:0);
+  const rollIn=(keys['KeyQ']?1:0)-(keys['KeyE']?1:0);
+  const space=edge('Space'),shift=edge('ShiftLeft')||edge('ShiftRight');
+  if(!jetAir){
+    const vmax=100/3.6;
+    if(gas)car.v=Math.min(vmax,car.v+9*dt);
+    else if(brake)car.v=Math.max(0,car.v-18*dt);
+    else car.v=Math.max(0,car.v-4*dt);
+    if(yaw&&car.v>0.3)car.h+=yaw*1.2*dt;
+    car.x+=Math.sin(car.h)*car.v*dt;
+    car.z+=Math.cos(car.h)*car.v*dt;
+    car.y=0;car.pitch=0;car.roll=0;
+    if(!keys['Space'])jetLock=false;
+    if(keys['Space']&&!jetLock&&car.v>=vmax-0.5){jetAir=true;car.pitch=0.22;_edge['Space']=true;beep(520,0.15);}
+  }else{
+    const vmax=2000/3.6;
+    if(keys['KeyW'])car.v=Math.min(vmax,car.v+80*dt);
+    else if(keys['KeyS'])car.v=Math.max(40,car.v-120*dt);
+    else car.v=Math.max(40,car.v-25*dt);
+    car.pitch=Math.max(-0.8,Math.min(0.8,car.pitch+pitchIn*0.9*dt));
+    car.roll=Math.max(-1.4,Math.min(1.4,car.roll+rollIn*2.2*dt));
+    if(!rollIn)car.roll+=(0-car.roll)*Math.min(1,dt*1.5);
+    car.h+=yaw*0.9*dt;
+    if(space&&!jetTrick){jetTrick='roll';jetTrickT=0;}
+    if(shift&&!jetTrick){jetTrick='loop';jetTrickT=0;}
+    const cp=Math.cos(car.pitch);
+    car.x+=Math.sin(car.h)*cp*car.v*dt;
+    car.z+=Math.cos(car.h)*cp*car.v*dt;
+    car.y+=Math.sin(car.pitch)*car.v*dt;
+    if(car.y>3000){car.y=3000;if(car.pitch>0)car.pitch=0;}
+    if(car.y<=0){jetAir=false;jetLock=true;car.y=0;car.v=Math.min(car.v,100/3.6);car.pitch=0;car.roll=0;jetTrick=null;beep(300,0.1);}
+  }
+  car.x=Math.max(-5200,Math.min(5200,car.x));
+  car.z=Math.max(-5200,Math.min(5200,car.z));
+  let rollA=0,pitchA=0;
+  if(jetTrick){
+    jetTrickT+=dt;
+    const dur=jetTrick==='roll'?0.9:1.6,p=Math.min(1,jetTrickT/dur),a=p*p*(3-2*p);
+    if(jetTrick==='roll')rollA=a*Math.PI*2;else pitchA=a*Math.PI*2;
+    if(p>=1){jetTrick=null;jetTrickT=0;}
+  }
+  if(car.mesh){
+    car.mesh.rotation.order='YXZ';
+    car.mesh.position.set(car.x,car.y,car.z);
+    car.mesh.rotation.set(-(car.pitch+pitchA),car.h,car.roll+rollA);
+  }
+}
 function updateCar(dt){
 if((keys['ControlLeft']||keys['ControlRight'])&&Math.abs(car.v)>50/3.6){car.v=0;}
 if(car.onFoot)return;
+const curSk=CAR_SKINS[selectedSkin];if(curSk&&curSk.jet){updateJet(dt);return;}
 const throttle=keys['ArrowUp']||keys['KeyW'],braking=keys['ArrowDown']||keys['KeyS'],steer=(keys['ArrowLeft']||keys['KeyA']?1:0)-(keys['ArrowRight']||keys['KeyD']?1:0);
 if(throttle){
   const curSkin=CAR_SKINS[selectedSkin];
