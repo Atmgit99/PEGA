@@ -584,19 +584,17 @@ let lastThrottle=false;
 // Вращение колёс Mazda: угол = пройденный путь / радиус колеса
 const wheelAxisX=new THREE.Vector3(1,0,0);
 const wheelSpinQ=new THREE.Quaternion();
-let wheelSpin=0;
-function spinMazdaWheels(speed,dt){
-  const ud=car.mesh&&car.mesh.userData;
+function spinWheels(group,speed,dt){
+  const ud=group&&group.userData;
   const wheels=ud&&ud.wheels;
   if(!wheels||!wheels.length)return;
-  const radius=ud.wheelRadius||0.332;
-  wheelSpin+=speed*dt/radius;
-  wheelSpinQ.setFromAxisAngle(wheelAxisX,wheelSpin);
+  const radius=ud.wheelRadius||0.35;
+  ud.wheelSpin=(ud.wheelSpin||0)+speed*dt/radius;
+  wheelSpinQ.setFromAxisAngle(wheelAxisX,ud.wheelSpin);
   for(let i=0;i<wheels.length;i++){
     const w=wheels[i];
     const base=ud.wheelBase&&ud.wheelBase[i];
     if(base) w.quaternion.copy(base).multiply(wheelSpinQ);
-    else w.quaternion.copy(wheelSpinQ);
   }
 }
 function updateCar(dt){
@@ -632,7 +630,7 @@ for(const t of traffic){const d=Math.hypot(car.x-t.lane,car.z-t.z);if(d<3.2&&Mat
 if(car.mesh){
   car.mesh.position.set(car.x,0,car.z);
   car.mesh.rotation.y=car.h;
-  spinMazdaWheels(car.v,dt);
+  spinWheels(car.mesh,car.v,dt);
 }
 if(car.mesh.userData.legs){const t=performance.now()/1000;const sw=Math.sin(t*8)*0.5*(Math.abs(car.v)>1?1:0);car.mesh.userData.legs[0].rotation.x=sw;car.mesh.userData.legs[1].rotation.x=-sw;if(car.mesh.userData.arms){car.mesh.userData.arms[0].rotation.x=-0.4-sw*0.6;car.mesh.userData.arms[1].rotation.x=-0.4+sw*0.6;}if(car.mesh.userData.tail1)car.mesh.userData.tail1.rotation.y=Math.sin(t*3)*0.2;if(car.mesh.userData.tail2)car.mesh.userData.tail2.rotation.y=Math.sin(t*3+1)*0.25;}
 if(!throttle&&lastThrottle&&Math.abs(car.v)>10)hiss();
@@ -685,11 +683,13 @@ function joinServer(name){
 document.getElementById('roomStatus').textContent='Подключаемся к '+name+'…';
 try{ws=new WebSocket(WS_URL);}catch(e){document.getElementById('roomStatus').textContent='Ошибка подключения';return;}
 ws.onopen=()=>{ws.send(JSON.stringify({t:'join',room:name}));myRoom=name;document.getElementById('roomStatus').textContent='В комнате '+name+'. Ждём игроков…';startGame();};
-ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.t==='state'&&d.id){const r=remotes.get(d.id)||{};r.state=d;r.lastSeen=performance.now();remotes.set(d.id,r);}}catch(e){}};
+ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.t==='state'&&d.id){const r=remotes.get(d.id)||{};const now=performance.now();
+if(r.state&&r.lastSeen){const t=Math.max(0.02,(now-r.lastSeen)/1000);const dx=d.x-r.state.x,dz=d.z-r.state.z;r.vel=(dx*Math.sin(d.h)+dz*Math.cos(d.h))/t;if(!isFinite(r.vel))r.vel=0;r.vel=Math.max(-200,Math.min(200,r.vel));}
+r.state=d;r.lastSeen=now;remotes.set(d.id,r);}}catch(e){}};
 ws.onclose=()=>{document.getElementById('roomStatus').textContent='Соединение закрыто';};
 }
 
-function updateMulti(){
+function updateMulti(dt){
 if(!ws||ws.readyState!==1||!myRoom)return;
 const now=performance.now();
 if(now-lastNetSend>80){lastNetSend=now;try{ws.send(JSON.stringify({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin,name:playerName,level:level}));}catch(e){}}
@@ -713,8 +713,8 @@ for(const [id,r] of remotes){
     }else if(sk.gltf){
       g.userData.gltfLoading=true;
       loadGltfCar(sk.gltf,g,{wheels:true,wheelRadius:sk.wheelRadius||0.35});
-    }else{
-      const l=buildLambo(sk.body,sk.stripe);l.position.set(0,0,0);g.add(l);
+       }else{
+      loadMazdaCar(g);
     }
     r.car=g;
     r.lastSkin=newSkin;
@@ -722,6 +722,7 @@ for(const [id,r] of remotes){
   }
 
   r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
+    spinWheels(r.car,r.vel||0,dt);
 
   if(r.car.userData.legs){const t=performance.now()/1000;const sw=Math.sin(t*8)*0.5;r.car.userData.legs[0].rotation.x=sw;r.car.userData.legs[1].rotation.x=-sw;if(r.car.userData.arms){r.car.userData.arms[0].rotation.x=-0.4-sw*0.6;r.car.userData.arms[1].rotation.x=-0.4+sw*0.6;}if(r.car.userData.tail1)r.car.userData.tail1.rotation.y=Math.sin(t*3)*0.2;if(r.car.userData.tail2)r.car.userData.tail2.rotation.y=Math.sin(t*3+1)*0.25;}
   if(r.car.userData.nameSprite){const want=(r.state.name||'Друг')+' Lv.'+(r.state.level||0);if(r.car.userData.nameSprite.userData.txt!==want){r.car.userData.nameSprite.userData.txt=want;const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(0,0,0,0.55)';x.fillRect(0,0,256,64);x.fillStyle='#ffd54f';x.fillText(want,128,32);const t=new THREE.CanvasTexture(c);r.car.userData.nameSprite.material.map.dispose();r.car.userData.nameSprite.material.map=t;r.car.userData.nameSprite.material.needsUpdate=true;}}
@@ -753,7 +754,7 @@ function loop(){
 requestAnimationFrame(loop);
 const dt=Math.min(0.05,clock.getDelta());
 if(started&&!menuOpen){
-updateCar(dt);updateOnFoot(dt);updatePeds(dt);updateTraffic(dt);updateMulti();
+updateCar(dt);updateOnFoot(dt);updatePeds(dt);updateTraffic(dt);updateMulti(dt);
 const throttle=!!(keys['ArrowUp']||keys['KeyW']),braking=!!(keys['ArrowDown']||keys['KeyS']);
 if(!car.onFoot)updateEngineSound(dt,throttle,braking);
 updateHUD();
