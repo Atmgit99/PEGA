@@ -720,7 +720,7 @@ function updatePeds(dt){
 const px=car.x,pz=car.z,moving=Math.abs(car.v)>2;
 for(const p of peds){
 p.t+=dt;
-if(p.st!=='knock'){const d0=Math.hypot(p.pos.x-px,p.pos.z-pz);if(d0<2.2&&Math.abs(car.v)>5&&!car.onFoot){p.st='knock';addXP(5);p.vx=Math.sin(car.h)*car.v*0.25;p.vz=Math.cos(car.h)*car.v*0.25;beep(220,0.1);continue;}}
+if(p.st!=='knock'){const d0=Math.hypot(p.pos.x-px,p.pos.z-pz);if(d0<2.2&&Math.abs(car.v)>5&&!car.onFoot)if(d0<2.2&&Math.abs(car.v)>5&&!car.onFoot&&car.y<3){p.st='knock';addXP(5);p.vx=Math.sin(car.h)*car.v*0.25;p.vz=Math.cos(car.h)*car.v*0.25;beep(220,0.1);continue;}}
 if(p.st==='knock'){p.pos.x+=p.vx*dt;p.pos.z+=p.vz*dt;p.vx*=0.95;p.vz*=0.95;p.mesh.position.set(p.pos.x,Math.abs(Math.sin(p.t*20))*0.3,p.pos.z);if(Math.hypot(p.vx,p.vz)<0.5){p.st='walk';pickTarget(p);}continue;}
 if(p.st!=='look'&&moving){const d=Math.hypot(p.pos.x-px,p.pos.z-pz);if(d<45){p.st='look';p.wait=1.0;}}
 if(p.st==='look'){
@@ -764,7 +764,7 @@ ws.onclose=()=>{document.getElementById('roomStatus').textContent='Соедин�
 function updateMulti(dt){
 if(!ws||ws.readyState!==1||!myRoom)return;
 const now=performance.now();
-if(now-lastNetSend>80){lastNetSend=now;try{ws.send(JSON.stringify({t:'state',x:car.x,z:car.z,h:car.h,onFoot:car.onFoot,skin:selectedSkin,name:playerName,level:level}));}catch(e){}}
+if(now-lastNetSend>80){lastNetSend=now;try{ws.send(JSON.stringify({t:'state',x:car.x,z:car.z,h:car.h,y:car.y,pitch:car.pitch,roll:car.roll,trick:jetTrick||'',tt:jetTrickT,onFoot:car.onFoot,skin:selectedSkin,name:playerName,level:level}));}catch(e){}}
 for(const [id,r] of remotes){
   if(!r.state)continue;
   const newSkin=(r.state.skin!==undefined?r.state.skin:0);
@@ -778,6 +778,8 @@ for(const [id,r] of remotes){
     g.rotation.y=r.state.h;
     g.userData.nameSprite=makeNameSprite('');
     g.add(g.userData.nameSprite);
+        if(sk.jet)g.userData.nameSprite.position.y=5;
+    if(sk.jet){g.userData.jet=true;loadJetCar(g);}
     if(sk.godzilla){
       const l=buildGodzilla();l.position.set(0,0,0);g.add(l);
     }else if(sk.tank){
@@ -793,7 +795,10 @@ for(const [id,r] of remotes){
     scene.add(r.car);
   }
 
-  r.car.visible=true;r.car.position.set(r.state.x,0,r.state.z);r.car.rotation.y=r.state.h;
+    r.car.visible=true;r.car.position.set(r.state.x,r.state.y||0,r.state.z);r.car.rotation.order='YXZ';
+  let rpA=0,rrA=0;
+  if(r.state.trick){const rd=r.state.trick==='roll'?0.9:1.6;const rq=Math.min(1,(r.state.tt||0)/rd);const ra=rq*rq*(3-2*rq);if(r.state.trick==='roll')rrA=ra*Math.PI*2;else rpA=ra*Math.PI*2;}
+  r.car.rotation.set(-((r.state.pitch||0)+rpA),r.state.h,(r.state.roll||0)+rrA);
     spinWheels(r.car,r.vel||0,dt);
 
   if(r.car.userData.legs){const t=performance.now()/1000;const sw=Math.sin(t*8)*0.5;r.car.userData.legs[0].rotation.x=sw;r.car.userData.legs[1].rotation.x=-sw;if(r.car.userData.arms){r.car.userData.arms[0].rotation.x=-0.4-sw*0.6;r.car.userData.arms[1].rotation.x=-0.4+sw*0.6;}if(r.car.userData.tail1)r.car.userData.tail1.rotation.y=Math.sin(t*3)*0.2;if(r.car.userData.tail2)r.car.userData.tail2.rotation.y=Math.sin(t*3+1)*0.25;}
