@@ -379,11 +379,12 @@ return g;
 }
 
   function pickTarget(p){p.tx=p.pos.x+(Math.random()*2-1)*60;p.tz=p.pos.z+(Math.random()*2-1)*60;}
- function loadGltfCar(url, targetGroup, opts){
+function loadGltfCar(url, targetGroup, opts){
   opts=opts||{};
   const loader=new THREE.GLTFLoader();
   loader.load(url,gltf=>{
     const m=gltf.scene; m.scale.setScalar(1);
+    m.scale.setScalar(0.1);
     m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     targetGroup.add(m);
 
@@ -405,7 +406,7 @@ return g;
   }, undefined, (err)=>{
     console.error('GLTF load error:',url,err);
   });
-}
+}  
   function spawnCar(skinIndex){
   if(car.mesh){scene.remove(car.mesh);car.mesh=null;}
   const sk=CAR_SKINS[skinIndex]||CAR_SKINS[0];
