@@ -383,30 +383,49 @@ function loadGltfCar(url, targetGroup, opts){
   opts=opts||{};
   const loader=new THREE.GLTFLoader();
   loader.load(url,gltf=>{
-    const m=gltf.scene; m.scale.setScalar(1);
-    m.scale.setScalar(0.1);
-    m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-    targetGroup.add(m);
+    const m=gltf.scene;
 
+    // 1. Измеряем реальный размер модели
+    m.updateMatrixWorld(true);
+    let box=new THREE.Box3().setFromObject(m);
+    const size=new THREE.Vector3(); box.getSize(size);
+    console.log('GLTF size:', size.x.toFixed(3), size.y.toFixed(3), size.z.toFixed(3));
+
+    // 2. Масштабируем так, чтобы длина машины была ~4.7 м
+    const maxDim=Math.max(size.x,size.y,size.z);
+    if(maxDim>0){
+      const s=4.7/maxDim;
+      m.scale.multiplyScalar(s);
+      m.updateMatrixWorld(true);
+      box=new THREE.Box3().setFromObject(m);
+    }
+
+    // 3. Центрируем и ставим на землю
+    const c=new THREE.Vector3(); box.getCenter(c);
+    m.position.x-=c.x;
+    m.position.z-=c.z;
+    m.position.y-=box.min.y;
+
+    m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.visible=true;}});
+
+    // 4. Оборачиваем в holder, чтобы можно было повернуть модель
+    const holder=new THREE.Group();
+    holder.add(m);
+    holder.rotation.y=0; // если машина смотрит назад: Math.PI; боком: Math.PI/2 или -Math.PI/2
+    targetGroup.add(holder);
+
+    // 5. Колёса (пока просто поиск по имени)
     const wheels=[];
     m.traverse(o=>{
       if(o.isMesh && /wheel|tire|tyre|колес/i.test(o.name||'')) wheels.push(o);
     });
-    if(!wheels.length && opts.wheelRadius){
-      m.traverse(o=>{
-        if(o.isMesh && o.geometry && o.geometry.parameters){
-          const p=o.geometry.parameters;
-          if(p.radiusTop && Math.abs(p.radiusTop-opts.wheelRadius)<0.05) wheels.push(o);
-        }
-      });
-    }
     targetGroup.userData.wheels=wheels;
     targetGroup.userData.wheelRadius=opts.wheelRadius||0.35;
     console.log('Car wheels:',wheels.length,wheels.map(w=>w.name));
   }, undefined, (err)=>{
     console.error('GLTF load error:',url,err);
   });
-}  
+}
   function spawnCar(skinIndex){
   if(car.mesh){scene.remove(car.mesh);car.mesh=null;}
   const sk=CAR_SKINS[skinIndex]||CAR_SKINS[0];
