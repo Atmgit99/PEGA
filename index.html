@@ -468,6 +468,18 @@ function loadGltfCar(url, targetGroup, opts){
     console.error('GLTF load error:',url,err);
   });
 }
+  function loadMazdaCar(targetGroup){
+  const loader=new THREE.GLTFLoader();
+  loader.load('2008_mazda_furai/scene.gltf',gltf=>{
+    const m=gltf.scene;m.scale.setScalar(1);
+    m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    targetGroup.add(m);
+    const wheels=[];m.traverse(o=>{if(/^WHEEL_(RR|LR|LF|RF)_/i.test(o.name||''))wheels.push(o);});
+    targetGroup.userData.wheels=wheels;
+    targetGroup.userData.wheelBase=wheels.map(w=>w.quaternion.clone());
+    targetGroup.userData.wheelRadius=0.332;
+  });
+}
   function spawnCar(skinIndex){
   if(car.mesh){scene.remove(car.mesh);car.mesh=null;}
   const sk=CAR_SKINS[skinIndex]||CAR_SKINS[0];
@@ -483,15 +495,8 @@ function loadGltfCar(url, targetGroup, opts){
 
   if(sk.gltf){
     loadGltfCar(sk.gltf,car.mesh,{wheels:true,wheelRadius:sk.wheelRadius||0.35});
-  }else{
-    const loader=new THREE.GLTFLoader();
-    loader.load('2008_mazda_furai/scene.gltf',gltf=>{
-      const m=gltf.scene;m.scale.setScalar(1);
-      m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-      car.mesh.add(m);
-      const wheels=[];m.traverse(o=>{if(/^WHEEL_(RR|LR|LF|RF)_/i.test(o.name||''))wheels.push(o);});
-      car.mesh.userData.wheels=wheels;car.mesh.userData.wheelBase=wheels.map(w=>w.quaternion.clone());car.mesh.userData.wheelRadius=0.332;
-    });
+    }else{
+    loadMazdaCar(car.mesh);
   }
 }
 function init(){
