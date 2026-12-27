@@ -82,6 +82,7 @@ const VMAX=500/3.6,GEARS=[0,60,120,190,280,501];
 {name:'Красный',body:0xb71c1c,stripe:0xffffff},
 {name:'Танк',body:0x3a4a2a,stripe:0xffc400,tank:true,minLevel:100},
 {name:'Годзилла',body:0x2f3a2f,stripe:0x3a4a3a,godzilla:true,minLevel:999},
+{name:'F-22 Истребитель',body:0x4a5560,stripe:0x9aa8b5,jet:true},
 ];
 let selectedSkin=0;
 let level=0, xp=0;
@@ -480,8 +481,24 @@ function loadGltfCar(url, targetGroup, opts){
     targetGroup.userData.wheelRadius=0.332;
   });
 }
+  function loadJetCar(targetGroup){
+  const loader=new THREE.GLTFLoader();
+  loader.load('3drt-f22-fighter-ver_1_1-clkw038/scene.gltf',gltf=>{
+    const m=gltf.scene;
+    let box=new THREE.Box3().setFromObject(m), size=new THREE.Vector3(); box.getSize(size);
+    m.scale.setScalar(19/Math.max(size.x,size.y,size.z));
+    m.updateMatrixWorld(true);
+    box=new THREE.Box3().setFromObject(m); const c=new THREE.Vector3(); box.getCenter(c);
+    m.position.set(-c.x,-box.min.y,-c.z);
+    m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    const wrap=new THREE.Group(); wrap.rotation.y=Math.PI; wrap.add(m);
+    targetGroup.add(wrap);
+    targetGroup.userData.jet=true;
+  },undefined,e=>console.error('Jet load error:',e));
+}
   function spawnCar(skinIndex){
   if(car.mesh){scene.remove(car.mesh);car.mesh=null;}
+  jetAir=false;jetTrick=null;car.y=0;car.pitch=0;car.roll=0;
   const sk=CAR_SKINS[skinIndex]||CAR_SKINS[0];
 
   if(sk.godzilla){
