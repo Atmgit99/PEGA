@@ -384,44 +384,86 @@ function loadGltfCar(url, targetGroup, opts){
   const loader=new THREE.GLTFLoader();
   loader.load(url,gltf=>{
     const m=gltf.scene;
-
-    // 1. Измеряем реальный размер модели
     m.updateMatrixWorld(true);
     let box=new THREE.Box3().setFromObject(m);
     const size=new THREE.Vector3(); box.getSize(size);
-    console.log('GLTF size:', size.x.toFixed(3), size.y.toFixed(3), size.z.toFixed(3));
 
-    // 2. Масштабируем так, чтобы длина машины была ~4.7 м
+    // масштаб: длина машины ~4.7 м
     const maxDim=Math.max(size.x,size.y,size.z);
     if(maxDim>0){
-      const s=4.7/maxDim;
-      m.scale.multiplyScalar(s);
+      m.scale.multiplyScalar(4.7/maxDim);
       m.updateMatrixWorld(true);
       box=new THREE.Box3().setFromObject(m);
     }
-
-    // 3. Центрируем и ставим на землю
+    // центрируем и ставим на землю
     const c=new THREE.Vector3(); box.getCenter(c);
-    m.position.x-=c.x;
-    m.position.z-=c.z;
-    m.position.y-=box.min.y;
-
+    m.position.x-=c.x; m.position.z-=c.z; m.position.y-=box.min.y;
     m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.visible=true;}});
 
-    // 4. Оборачиваем в holder, чтобы можно было повернуть модель
-    const holder=new THREE.Group();
-    holder.add(m);
-    holder.rotation.y=0; // если машина смотрит назад: Math.PI; боком: Math.PI/2 или -Math.PI/2
-    targetGroup.add(holder);
+    const holder=new THREE.Group(); holder.add(m); targetGroup.add(holder);
+    targetGroup.updateMatrixWorld(true);
 
-    // 5. Колёса (пока просто поиск по имени)
+    // ищем колёса по форме/положению в системе координат targetGroup
+    const invTarget=new THREE.Matrix4().copy(targetGroup.matrixWorld).invert();
+    const meshes=[]; m.traverse(o=>{if(o.isMesh)meshes.push(o);});
+    const infos=[];
+    const carMin=new THREE.Vector3(Infinity,Infinity,Infinity);
+    const carMax=new THREE.Vector3(-Infinity,-Infinity,-Infinity);
+    for(const mesh of meshes){
+      if(!mesh.geometry) continue;
+      mesh.geometry.computeBoundingBox();
+      const b=new THREE.Box3().copy(mesh.geometry.boundingBox)
+        .applyMatrix4(mesh.matrixWorld).applyMatrix4(invTarget);
+      const cc=new THREE.Vector3(), ss=new THREE.Vector3();
+      b.getCenter(cc); b.getSize(ss);
+      infos.push({mesh:mesh,c:cc,s:ss});
+      carMin.min(b.min); carMax.max(b.max);
+    }
+    const W=carMax.x-carMin.x, H=carMax.y-carMin.y, L=carMax.z-carMin.z;
+    const cxCar=(carMax.x+carMin.x)/2, czCar=(carMax.z+carMin.z)/2;
+
+    const candidates=[];
+    for(const it of infos){
+      const s=it.s, cc=it.c;
+      const round=Math.abs(s.y-s.z)<0.35*Math.max(s.y,s.z);
+      const sizeOk=s.y>0.35 && s.y<1.25 && s.x<s.y*1.1;
+      const low=cc.y<carMin.y+H*0.6;
+      const side=Math.abs(cc.x-cxCar)>W*0.18;
+      const axle=Math.abs(cc.z-czCar)>L*0.12;
+      if(round && sizeOk && low && side && axle) candidates.push(it);
+    }
+
+    // группируем по 4 углам и делаем пивот в центре каждого колеса
+    const clusters=[];
+    for(const it of candidates){
+      const sx=it.c.x<cxCar?-1:1, sz=it.c.z<czCar?-1:1;
+      let cl=clusters.find(k=>k.sx===sx&&k.sz===sz);
+      if(!cl){cl={sx:sx,sz:sz,items:[]};clusters.push(cl);}
+      cl.items.push(it);
+    }
     const wheels=[];
-    m.traverse(o=>{
-      if(o.isMesh && /wheel|tire|tyre|колес/i.test(o.name||'')) wheels.push(o);
-    });
+    for(const cl of clusters){
+      let ref=cl.items[0];
+      for(const it of cl.items) if(it.s.y>ref.s.y) ref=it;
+      const pivot=new THREE.Object3D();
+      pivot.position.copy(ref.c);
+      targetGroup.add(pivot);
+      targetGroup.updateMatrixWorld(true);
+      for(const it of cl.items) pivot.attach(it.mesh);
+      wheels.push(pivot);
+      console.log('Wheel pivot:',cl.sx<0?'L':'R',cl.sz<0?'rear':'front','meshes:',cl.items.map(x=>(x.mesh.name||'?')+'('+x.s.y.toFixed(2)+')').join(', '));
+    }
+
     targetGroup.userData.wheels=wheels;
+    targetGroup.userData.wheelBase=wheels.map(w=>w.quaternion.clone());
     targetGroup.userData.wheelRadius=opts.wheelRadius||0.35;
-    console.log('Car wheels:',wheels.length,wheels.map(w=>w.name));
+    console.log('Wheel result:', (carMax.x-carMin.x).toFixed(2), (carMax.y-carMin.y).toFixed(2), (carMax.z-carMin.z).toFixed(2), 'wheels:', wheels.length);
+
+    if(!wheels.length){
+      const dbg=infos.filter(it=>it.s.y>0.2&&it.s.y<1.6&&it.c.y<carMin.y+H*0.6)
+        .map(it=>({name:it.mesh.name||'?',x:+it.s.x.toFixed(2),y:+it.s.y.toFixed(2),z:+it.s.z.toFixed(2),cx:+it.c.x.toFixed(2),cy:+it.c.y.toFixed(2),cz:+it.c.z.toFixed(2)}));
+      console.log('Low meshes (debug):', dbg);
+    }
   }, undefined, (err)=>{
     console.error('GLTF load error:',url,err);
   });
@@ -448,7 +490,7 @@ function loadGltfCar(url, targetGroup, opts){
       m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
       car.mesh.add(m);
       const wheels=[];m.traverse(o=>{if(/^WHEEL_(RR|LR|LF|RF)_/i.test(o.name||''))wheels.push(o);});
-      car.mesh.userData.wheels=wheels;car.mesh.userData.wheelRadius=0.332;
+      car.mesh.userData.wheels=wheels;car.mesh.userData.wheelBase=wheels.map(w=>w.quaternion.clone());car.mesh.userData.wheelRadius=0.332;
     });
   }
 }
@@ -545,7 +587,12 @@ function spinMazdaWheels(speed,dt){
   const radius=ud.wheelRadius||0.332;
   wheelSpin+=speed*dt/radius;
   wheelSpinQ.setFromAxisAngle(wheelAxisX,wheelSpin);
-  for(const w of wheels)w.quaternion.copy(wheelSpinQ);
+  for(let i=0;i<wheels.length;i++){
+    const w=wheels[i];
+    const base=ud.wheelBase&&ud.wheelBase[i];
+    if(base) w.quaternion.copy(base).multiply(wheelSpinQ);
+    else w.quaternion.copy(wheelSpinQ);
+  }
 }
 function updateCar(dt){
 if((keys['ControlLeft']||keys['ControlRight'])&&Math.abs(car.v)>50/3.6){car.v=0;}
