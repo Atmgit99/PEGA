@@ -1,0 +1,11 @@
+Model Information:
+* title:	3DRT-F22-fighter-ver_1_1-CLKw038
+* source:	https://sketchfab.com/3d-models/3drt-f22-fighter-ver-1-1-clkw038-51a0d80f0a0e404fabdd2cc4b33935c3
+* author:	Dino28263 (https://sketchfab.com/Dino28263)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "3DRT-F22-fighter-ver_1_1-CLKw038" (https://sketchfab.com/3d-models/3drt-f22-fighter-ver-1-1-clkw038-51a0d80f0a0e404fabdd2cc4b33935c3) by Dino28263 (https://sketchfab.com/Dino28263) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
