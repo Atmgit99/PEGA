@@ -839,7 +839,6 @@ if(started&&!menuOpen){
 updateCar(dt);updateOnFoot(dt);updatePeds(dt);updateTraffic(dt);updateMulti(dt);
 const throttle=!!(keys['ArrowUp']||keys['KeyW']),braking=!!(keys['ArrowDown']||keys['KeyS']);
 if(!car.onFoot)updateEngineSound(dt,throttle,braking);
-updateHUD();
 }
 updateCamera(dt);renderer.render(scene,camera);
 }
