@@ -616,9 +616,7 @@ function spinWheels(group,speed,dt){
     if(base) w.quaternion.copy(base).multiply(wheelSpinQ);
   }
 }
-let jetAir=false,jetTrick=null,jetTrickT=0,jetLock=false;
-const _edge={};
-function edge(code){const on=!!keys[code];const r=on&&!_edge[code];_edge[code]=on;return r;}
+
 let jetAir=false,jetTrick=null,jetTrickT=0,jetLock=false,jetShiftLock=false;
 const _edge={};
 function edge(code){const on=!!keys[code];const r=on&&!_edge[code];_edge[code]=on;return r;}
