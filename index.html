@@ -36,7 +36,7 @@ html,body{margin:0;padding:0;overflow:hidden;background:#000;font-family:Arial;h
 <body>
 <div id="game"></div>
 <div id="hud"><div class="big" id="speedLbl">Скорость: 0 км/ч</div><div class="small" id="lvlLbl">Уровень: 0</div><div style="width:180px;height:10px;background:rgba(0,0,0,.5);border-radius:5px;margin-top:4px;"><div id="xpBar" style="height:100%;width:0%;background:#ffd54f;border-radius:5px;"></div></div></div>
-<div id="maxLabel">МАКСИМУМ!</div>
+<div id="maxLabel">МАКСИМУМ!</div><button id="fpBtn" style="position:fixed;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,0.5);color:#fff;font-size:18px;font-weight:bold;z-index:30;display:none;">1</button>
 <div id="touch">
 <div class="tbtn" id="bL">&#9664;</div><div class="tbtn" id="bR">&#9654;</div>
 <div class="tbtn" id="bU">&#9650;</div><div class="tbtn" id="bD">&#9660;</div>
@@ -91,7 +91,7 @@ function xpForLevel(l){return 100+(l+1)*50;}
 let devMode=false, devFly=false, devSpeed=false, devNoclip=false, flyY=0;
 let playerName='';
 let scene,camera,renderer,clock,keys={},started=false,menuOpen=true,role=null;
-let camYaw=0,camPitch=0.25,camDragging=false,camLastX=0,camLastY=0,camDist=1;
+let camYaw=0,camPitch=0.25,camDragging=false,camLastX=0,camLastY=0,camDist=1,firstPerson=false;
 const car={x:5,z:20,h:0,v:0,rev:false,onFoot:false};
 let playerChar,remoteCar,remoteState=null,peer,conn,myId,netConnected=false,lastNetSend=0;
 let audioCtx,engineOsc,engineGain,engineFilter,engineStarted=false;
@@ -544,7 +544,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 bindInput();requestAnimationFrame(loop);
 }
 function bindInput(){
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape')toggleMenu();if(e.code==='KeyE'&&started&&(CAR_SKINS[selectedSkin]&&!CAR_SKINS[selectedSkin].jet||!jetAir))toggleCar();});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape')toggleMenu();if(e.code==='KeyE'&&started&&(CAR_SKINS[selectedSkin]&&!CAR_SKINS[selectedSkin].jet||!jetAir))toggleCar();if(e.code==='KeyR'&&!car.onFoot&&!jetAir)firstPerson=!firstPerson;});
 addEventListener('keydown',e=>{if(e.code==='KeyV'){if(car.mesh&&car.mesh.userData.spikes){const on=!car.mesh.userData.spikeOn;car.mesh.userData.spikeOn=on;for(const sp of car.mesh.userData.spikes){sp.material.emissive.setHex(on?0x00aaff:0x000000);sp.material.emissiveIntensity=on?2:0;}}}});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 const bind=(id,code)=>{const el=document.getElementById(id);if(!el)return;const on=ev=>{ev.preventDefault();keys[code]=true;};const off=ev=>{ev.preventDefault();keys[code]=false;};el.addEventListener('touchstart',on);el.addEventListener('touchend',off);el.addEventListener('mousedown',on);el.addEventListener('mouseup',off);el.addEventListener('mouseleave',off);};
@@ -808,20 +808,21 @@ for(const [id,r] of remotes){
   if(now-(r.lastSeen||0)>5000){if(r.car)scene.remove(r.car);remotes.delete(id);}
 }
 }
-function updateHUD(){
-const kmh=Math.round(Math.abs(car.v*3.6));
-document.getElementById('speedLbl').textContent='Скорость: '+kmh+' км/ч';
-document.getElementById('maxLabel').style.display=(kmh>=499)?'block':'none';
-document.getElementById('lvlLbl').textContent='Уровень: '+level;
-const need=xpForLevel(level);
-document.getElementById('xpBar').style.width=Math.min(100,(xp/need)*100)+'%';
- }
 function updateCamera(dt){
-const curSk=CAR_SKINS[selectedSkin];const isJet=curSk&&curSk.jet&&jetAir;
 const v=Math.abs(car.v),focus=car.onFoot?playerChar.position:car.mesh.position;
+if(firstPerson&&!car.onFoot){
+  const ang=car.h+camYaw;
+  const pitch=Math.max(-1.2,Math.min(1.2,camPitch));
+  camera.position.x=focus.x+Math.sin(ang)*Math.cos(pitch)*0.6;
+  camera.position.y=focus.y+1.2+Math.sin(pitch)*0.6;
+  camera.position.z=focus.z+Math.cos(ang)*Math.cos(pitch)*0.6;
+  camera.lookAt(focus.x+Math.sin(ang)*Math.cos(pitch)*10,focus.y+1.2+Math.sin(pitch)*10,focus.z+Math.cos(ang)*Math.cos(pitch)*10);
+  camera.fov=70;camera.updateProjectionMatrix();
+  return;
+}
 const baseAng=car.h+camYaw;
-const dist=((car.onFoot?6:9)+(isJet?0:v*0.10))*camDist;
-const h=focus.y+(car.onFoot?3.2:(isJet?6:4))+v*0.02+Math.sin(camPitch)*dist;
+const dist=((car.onFoot?6:9)+(v*0.10))*camDist;
+const h=focus.y+(car.onFoot?3.2:4)+v*0.02+Math.sin(camPitch)*dist;
 const fx=Math.sin(baseAng),fz=Math.cos(baseAng);
 const tx=focus.x-fx*dist,tz=focus.z-fz*dist;
 camera.position.x+=(tx-camera.position.x)*Math.min(1,dt*7);
@@ -935,6 +936,10 @@ gameCanvas.addEventListener('touchstart',e=>{if(e.touches.length===1){camDraggin
 gameCanvas.addEventListener('touchmove',e=>{if(camDragging&&e.touches.length===1){const t=e.touches[0];camYaw-=(t.clientX-camLastX)*0.005;camPitch=Math.max(0.05,Math.min(1.2,camPitch+(t.clientY-camLastY)*0.005));camLastX=t.clientX;camLastY=t.clientY;}},{passive:true});
 gameCanvas.addEventListener('touchend',e=>{if(e.touches.length===0)camDragging=false;});
 }
+const fpBtn=document.getElementById('fpBtn');
+function updateFpBtn(){fpBtn.style.display=(!car.onFoot&&!jetAir)?'block':'none';}
+fpBtn.onclick=()=>{firstPerson=!firstPerson;};
+setInterval(updateFpBtn,200);
   </script>
 </body>
 </html>
