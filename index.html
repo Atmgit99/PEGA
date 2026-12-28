@@ -82,7 +82,7 @@ const VMAX=500/3.6,GEARS=[0,60,120,190,280,501];
 {name:'Красный',body:0xb71c1c,stripe:0xffffff},
 {name:'Танк',body:0x3a4a2a,stripe:0xffc400,tank:true,minLevel:100},
 {name:'Годзилла',body:0x2f3a2f,stripe:0x3a4a3a,godzilla:true,minLevel:999},
-{name:'F-22 Истребитель',body:0x4a5560,stripe:0x9aa8b5,jet:true},
+{name:'F-22 Истребитель',body:0x4a5560,stripe:0x9aa8b5,jet:true},{name:'F-22 Истребитель',body:0x4a5560,stripe:0x9aa8b5,jet:true,minLevel:45},
 ];
 let selectedSkin=0;
 let level=0, xp=0;
@@ -858,7 +858,7 @@ document.getElementById('btnBack').onclick=()=>{document.getElementById('multiPa
   function renderSkins(){
 const row=document.getElementById('skinRow');row.innerHTML='';
 CAR_SKINS.forEach((s,i)=>{
-const locked=(s.tank&&playerName!=='Атмир')||(s.godzilla&&playerName!=='Атмир');
+const locked=(s.tank&&playerName!=='Атмир')||(s.godzilla&&playerName!=='Атмир')||(s.jet&&level<45);
 const d=document.createElement('div');
 d.style.cssText='width:42px;height:42px;border-radius:50%;cursor:pointer;border:3px solid '+(i===selectedSkin?'#fff':'transparent')+';background:#'+(s.body.toString(16).padStart(6,'0'))+';display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;';
 if(locked){d.style.opacity='0.35';d.style.cursor='not-allowed';d.textContent='🔒';}
