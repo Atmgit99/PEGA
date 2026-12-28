@@ -814,7 +814,7 @@ if(firstPerson&&!car.onFoot){
   const ang=car.h+camYaw;
   const pitch=Math.max(-1.2,Math.min(1.2,camPitch));
   camera.position.x=focus.x+Math.sin(ang)*Math.cos(pitch)*0.6;
-  camera.position.y=focus.y+1.2+Math.sin(pitch)*0.6;
+  camera.position.y=focus.y+1.2+Math.sin(pitch)*0.6; 
   camera.position.z=focus.z+Math.cos(ang)*Math.cos(pitch)*0.6;
   camera.lookAt(focus.x+Math.sin(ang)*Math.cos(pitch)*10,focus.y+1.2+Math.sin(pitch)*10,focus.z+Math.cos(ang)*Math.cos(pitch)*10);
   camera.fov=70;camera.updateProjectionMatrix();
